@@ -1,0 +1,54 @@
+package com.bgroceries.mapping.service;
+
+import com.bgroceries.mapping.config.JwtUtil;
+import com.bgroceries.mapping.dto.LoginRequest;
+import com.bgroceries.mapping.dto.LoginResponse;
+import com.bgroceries.mapping.dto.UserDto;
+import com.bgroceries.mapping.entity.User;
+import com.bgroceries.mapping.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+
+@Service
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
+    }
+
+    public LoginResponse login(LoginRequest request) {
+        if (request.getUsername() == null || request.getPassword() == null) {
+            throw new IllegalArgumentException("Username and password are required");
+        }
+
+        User user = userRepository.findByUsername(request.getUsername().trim())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid username or password"));
+
+        if (!user.isActive()) {
+            throw new IllegalArgumentException("User account is inactive");
+        }
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("Invalid username or password");
+        }
+
+        String token = jwtUtil.generateToken(user.getUsername(), user.getRole(), user.getFullName());
+        UserDto userDto = new UserDto(user.getId(), user.getUsername(), user.getFullName(), user.getRole());
+
+        return new LoginResponse(token, userDto);
+    }
+
+    public UserDto getCurrentUser(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+        return new UserDto(user.getId(), user.getUsername(), user.getFullName(), user.getRole());
+    }
+}
