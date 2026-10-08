@@ -25,6 +25,9 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(name = "must_change_password", nullable = false, columnDefinition = "boolean default false")
+    private boolean mustChangePassword = false;
+
     public User() {}
 
     public User(String username, String password, String fullName, String role, boolean active) {
@@ -33,6 +36,16 @@ public class User {
         this.fullName = fullName;
         this.role = role;
         this.active = active;
+        this.mustChangePassword = false;
+    }
+
+    public User(String username, String password, String fullName, String role, boolean active, boolean mustChangePassword) {
+        this.username = username;
+        this.password = password;
+        this.fullName = fullName;
+        this.role = role;
+        this.active = active;
+        this.mustChangePassword = mustChangePassword;
     }
 
     public Long getId() { return id; }
@@ -52,4 +65,7 @@ public class User {
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+
+    public boolean isMustChangePassword() { return mustChangePassword; }
+    public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
 }

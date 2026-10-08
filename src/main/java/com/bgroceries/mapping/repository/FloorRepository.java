@@ -9,5 +9,6 @@ import java.util.List;
 @Repository
 public interface FloorRepository extends JpaRepository<Floor, String> {
     List<Floor> findByTableIdOrderByNumberAsc(String tableId);
+    List<Floor> findByTableId(String tableId);
     void deleteByTableId(String tableId);
 }

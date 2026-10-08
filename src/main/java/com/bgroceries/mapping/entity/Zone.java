@@ -16,6 +16,9 @@ public class Zone {
     @Column(nullable = false)
     private int number;
 
+    @Column(name = "code", length = 50)
+    private String code;
+
     @Column(name = "name_en", nullable = false)
     private String nameEn;
 
@@ -24,12 +27,17 @@ public class Zone {
 
     public Zone() {}
 
-    public Zone(String id, String area, int number, String nameEn, String nameKm) {
+    public Zone(String id, String area, int number, String code, String nameEn, String nameKm) {
         this.id = id;
         this.area = area;
         this.number = number;
+        this.code = code;
         this.nameEn = nameEn;
         this.nameKm = nameKm;
+    }
+
+    public Zone(String id, String area, int number, String nameEn, String nameKm) {
+        this(id, area, number, null, nameEn, nameKm);
     }
 
     public String getId() { return id; }
@@ -40,6 +48,9 @@ public class Zone {
 
     public int getNumber() { return number; }
     public void setNumber(int number) { this.number = number; }
+
+    public String getCode() { return code; }
+    public void setCode(String code) { this.code = code; }
 
     public String getNameEn() { return nameEn; }
     public void setNameEn(String nameEn) { this.nameEn = nameEn; }

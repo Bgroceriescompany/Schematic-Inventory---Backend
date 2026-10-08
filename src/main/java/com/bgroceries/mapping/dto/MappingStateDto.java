@@ -11,6 +11,7 @@ public class MappingStateDto {
     private List<Block> blocks;
     private List<Product> products;
     private List<SlotMapping> mappings;
+    private List<LocationCode> locationCodes;
 
     public MappingStateDto() {}
 
@@ -19,13 +20,24 @@ public class MappingStateDto {
                            List<Floor> floors,
                            List<Block> blocks,
                            List<Product> products,
-                           List<SlotMapping> mappings) {
+                           List<SlotMapping> mappings,
+                           List<LocationCode> locationCodes) {
         this.zones = zones;
         this.tables = tables;
         this.floors = floors;
         this.blocks = blocks;
         this.products = products;
         this.mappings = mappings;
+        this.locationCodes = locationCodes;
+    }
+
+    public MappingStateDto(List<Zone> zones,
+                           List<StoreTable> tables,
+                           List<Floor> floors,
+                           List<Block> blocks,
+                           List<Product> products,
+                           List<SlotMapping> mappings) {
+        this(zones, tables, floors, blocks, products, mappings, null);
     }
 
     public List<Zone> getZones() { return zones; }
@@ -45,4 +57,7 @@ public class MappingStateDto {
 
     public List<SlotMapping> getMappings() { return mappings; }
     public void setMappings(List<SlotMapping> mappings) { this.mappings = mappings; }
+
+    public List<LocationCode> getLocationCodes() { return locationCodes; }
+    public void setLocationCodes(List<LocationCode> locationCodes) { this.locationCodes = locationCodes; }
 }

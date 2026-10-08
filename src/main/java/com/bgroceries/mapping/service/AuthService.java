@@ -1,6 +1,7 @@
 package com.bgroceries.mapping.service;
 
 import com.bgroceries.mapping.config.JwtUtil;
+import com.bgroceries.mapping.dto.ChangePasswordRequest;
 import com.bgroceries.mapping.dto.LoginRequest;
 import com.bgroceries.mapping.dto.LoginResponse;
 import com.bgroceries.mapping.dto.UserDto;
@@ -41,7 +42,7 @@ public class AuthService {
         }
 
         String token = jwtUtil.generateToken(user.getUsername(), user.getRole(), user.getFullName());
-        UserDto userDto = new UserDto(user.getId(), user.getUsername(), user.getFullName(), user.getRole());
+        UserDto userDto = new UserDto(user.getId(), user.getUsername(), user.getFullName(), user.getRole(), user.isActive(), user.isMustChangePassword());
 
         return new LoginResponse(token, userDto);
     }
@@ -49,6 +50,29 @@ public class AuthService {
     public UserDto getCurrentUser(String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
-        return new UserDto(user.getId(), user.getUsername(), user.getFullName(), user.getRole());
+        return new UserDto(user.getId(), user.getUsername(), user.getFullName(), user.getRole(), user.isActive(), user.isMustChangePassword());
+    }
+
+    public void changePassword(String username, ChangePasswordRequest request) {
+        if (request.getNewPassword() == null || request.getNewPassword().trim().length() < 4) {
+            throw new IllegalArgumentException("New password must be at least 4 characters long");
+        }
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        if (request.getCurrentPassword() != null && !request.getCurrentPassword().isEmpty()) {
+            if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+                throw new IllegalArgumentException("Current password is incorrect");
+            }
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("New password must be different from current password");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword().trim()));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
     }
 }

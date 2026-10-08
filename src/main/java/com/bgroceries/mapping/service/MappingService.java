@@ -2,12 +2,16 @@ package com.bgroceries.mapping.service;
 
 import com.bgroceries.mapping.dto.GenerateStructureRequest;
 import com.bgroceries.mapping.dto.MappingStateDto;
+import com.bgroceries.mapping.dto.SaveBlockRequest;
 import com.bgroceries.mapping.dto.SaveProductRequest;
 import com.bgroceries.mapping.entity.*;
 import com.bgroceries.mapping.repository.*;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.InputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -20,19 +24,22 @@ public class MappingService {
     private final BlockRepository blockRepository;
     private final ProductRepository productRepository;
     private final SlotMappingRepository slotMappingRepository;
+    private final LocationCodeRepository locationCodeRepository;
 
     public MappingService(ZoneRepository zoneRepository,
                           TableRepository tableRepository,
                           FloorRepository floorRepository,
                           BlockRepository blockRepository,
                           ProductRepository productRepository,
-                          SlotMappingRepository slotMappingRepository) {
+                          SlotMappingRepository slotMappingRepository,
+                          LocationCodeRepository locationCodeRepository) {
         this.zoneRepository = zoneRepository;
         this.tableRepository = tableRepository;
         this.floorRepository = floorRepository;
         this.blockRepository = blockRepository;
         this.productRepository = productRepository;
         this.slotMappingRepository = slotMappingRepository;
+        this.locationCodeRepository = locationCodeRepository;
     }
 
     private String uid() {
@@ -47,7 +54,8 @@ public class MappingService {
                 floorRepository.findAll(),
                 blockRepository.findAll(),
                 productRepository.findAll(),
-                slotMappingRepository.findAll()
+                slotMappingRepository.findAll(),
+                locationCodeRepository.findAll()
         );
     }
 
@@ -83,7 +91,7 @@ public class MappingService {
             for (int tn = 1; tn <= req.getTables(); tn++) {
                 StoreTable table = tableMap.get(tn);
                 if (table == null) {
-                    table = new StoreTable(uid(), zone.getId(), tn, "Table " + tn, "តុ " + tn);
+                    table = new StoreTable(uid(), zone.getId(), tn, "T" + tn, "T" + tn, "L", "Table " + tn, "តុ " + tn);
                     table = tableRepository.save(table);
                     tableMap.put(tn, table);
                 }
@@ -95,7 +103,7 @@ public class MappingService {
                 for (int fn = 1; fn <= req.getFloors(); fn++) {
                     Floor floor = floorMap.get(fn);
                     if (floor == null) {
-                        floor = new Floor(uid(), table.getId(), fn);
+                        floor = new Floor(uid(), table.getId(), fn, "F" + fn, "F" + fn, "Floor " + fn, "ជាន់ " + fn);
                         floor = floorRepository.save(floor);
                         floorMap.put(fn, floor);
                     }
@@ -107,7 +115,8 @@ public class MappingService {
                     for (int bn = 1; bn <= req.getBlocks(); bn++) {
                         Block block = blockMap.get(bn);
                         if (block == null) {
-                            block = new Block(uid(), floor.getId(), bn, null);
+                            String code = "B" + bn;
+                            block = new Block(uid(), floor.getId(), bn, code, code, "S" + bn, "P01", null, null, null, null);
                             blockRepository.save(block);
                             blockMap.put(bn, block);
                         }
@@ -115,6 +124,19 @@ public class MappingService {
                 }
             }
         }
+    }
+
+    // ==========================================
+    // Zone operations
+    // ==========================================
+    @Transactional(readOnly = true)
+    public List<Zone> getAllZones() {
+        return zoneRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Zone getZoneById(String id) {
+        return zoneRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Zone not found: " + id));
     }
 
     @Transactional
@@ -144,6 +166,24 @@ public class MappingService {
         zoneRepository.deleteById(id);
     }
 
+    // ==========================================
+    // Table operations
+    // ==========================================
+    @Transactional(readOnly = true)
+    public List<StoreTable> getAllTables() {
+        return tableRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public StoreTable getTableById(String id) {
+        return tableRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Table not found: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<StoreTable> getTablesByZoneId(String zoneId) {
+        return tableRepository.findByZoneIdOrderByNumberAsc(zoneId);
+    }
+
     @Transactional
     public StoreTable addTable(String zoneId) {
         Zone z = zoneRepository.findById(zoneId).orElseThrow(() -> new IllegalArgumentException("Zone not found"));
@@ -151,7 +191,7 @@ public class MappingService {
         int max = tables.stream().mapToInt(StoreTable::getNumber).max().orElse(0);
         int next = max + 1;
         if (next > 50) throw new IllegalArgumentException("Maximum number of tables reached");
-        StoreTable t = new StoreTable(uid(), zoneId, next, "Table " + next, "តុ " + next);
+        StoreTable t = new StoreTable(uid(), zoneId, next, "Table " + next, "T" + next, "L", "Table " + next, "តុ " + next);
         return tableRepository.save(t);
     }
 
@@ -172,6 +212,24 @@ public class MappingService {
         tableRepository.deleteById(id);
     }
 
+    // ==========================================
+    // Floor operations
+    // ==========================================
+    @Transactional(readOnly = true)
+    public List<Floor> getAllFloors() {
+        return floorRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Floor getFloorById(String id) {
+        return floorRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Floor not found: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Floor> getFloorsByTableId(String tableId) {
+        return floorRepository.findByTableIdOrderByNumberAsc(tableId);
+    }
+
     @Transactional
     public Floor addFloor(String tableId) {
         tableRepository.findById(tableId).orElseThrow(() -> new IllegalArgumentException("Table not found"));
@@ -179,7 +237,15 @@ public class MappingService {
         int max = floors.stream().mapToInt(Floor::getNumber).max().orElse(0);
         int next = max + 1;
         if (next > 50) throw new IllegalArgumentException("Maximum number of floors reached");
-        Floor f = new Floor(uid(), tableId, next);
+        Floor f = new Floor(uid(), tableId, next, "F" + next, "F" + next, "Floor " + next, "ជាន់ " + next);
+        return floorRepository.save(f);
+    }
+
+    @Transactional
+    public Floor renameFloor(String id, String nameEn, String nameKm) {
+        Floor f = floorRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Floor not found"));
+        if (nameEn != null && !nameEn.trim().isEmpty()) f.setNameEn(nameEn.trim());
+        if (nameKm != null && !nameKm.trim().isEmpty()) f.setNameKm(nameKm.trim());
         return floorRepository.save(f);
     }
 
@@ -192,6 +258,41 @@ public class MappingService {
         floorRepository.deleteById(id);
     }
 
+    // ==========================================
+    // Block operations
+    // ==========================================
+    @Transactional(readOnly = true)
+    public List<Block> getAllBlocks() {
+        return blockRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Block getBlockById(String id) {
+        return blockRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Block not found: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Block> getBlocksByFloorId(String floorId) {
+        return blockRepository.findByFloorIdOrderByNumberAsc(floorId);
+    }
+
+    @Transactional(readOnly = true)
+    public Block findBlockByCode(String code) {
+        if (code == null) return null;
+        String trimmed = code.trim();
+        return blockRepository.findByCode(trimmed)
+                .or(() -> blockRepository.findByLocationCode(trimmed))
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Block> searchBlocks(String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return blockRepository.findAll();
+        }
+        return blockRepository.searchBlocks(query.trim());
+    }
+
     @Transactional
     public Block addBlock(String floorId) {
         floorRepository.findById(floorId).orElseThrow(() -> new IllegalArgumentException("Floor not found"));
@@ -199,7 +300,24 @@ public class MappingService {
         int max = blocks.stream().mapToInt(Block::getNumber).max().orElse(0);
         int next = max + 1;
         if (next > 50) throw new IllegalArgumentException("Maximum number of blocks reached");
-        Block b = new Block(uid(), floorId, next, null);
+        String code = "B" + next;
+        Block b = new Block(uid(), floorId, next, code, code, "S" + next, "P01", null, null, null, null);
+        return blockRepository.save(b);
+    }
+
+    @Transactional
+    public Block updateBlock(String id, SaveBlockRequest req) {
+        Block b = blockRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Block not found: " + id));
+        if (req.getCode() != null && !req.getCode().trim().isEmpty()) b.setCode(req.getCode().trim());
+        if (req.getLocationCode() != null && !req.getLocationCode().trim().isEmpty()) b.setLocationCode(req.getLocationCode().trim());
+        if (req.getCell() != null) b.setCell(req.getCell().trim());
+        if (req.getPosition() != null) b.setPosition(req.getPosition().trim());
+        if (req.getCategoryDesc() != null) b.setCategoryDesc(req.getCategoryDesc().trim());
+        if (req.getCategoryEn() != null) b.setCategoryEn(req.getCategoryEn().trim());
+        if (req.getCategoryKm() != null) b.setCategoryKm(req.getCategoryKm().trim());
+        if (req.getProductId() != null) {
+            b.setProductId(req.getProductId().isEmpty() ? null : req.getProductId());
+        }
         return blockRepository.save(b);
     }
 
@@ -230,6 +348,39 @@ public class MappingService {
         return blockRepository.save(b);
     }
 
+    // ==========================================
+    // Product operations
+    // ==========================================
+    @Transactional(readOnly = true)
+    public List<Product> getAllProducts() {
+        return productRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Product getProductById(String id) {
+        return productRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Product not found: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Product> searchProducts(String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return productRepository.findAll();
+        }
+        return productRepository.searchProducts(query.trim());
+    }
+
+    @Transactional(readOnly = true)
+    public Product findProductBySku(String sku) {
+        if (sku == null) return null;
+        return productRepository.findBySku(sku.trim().toUpperCase()).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public Product findProductByBarcode(String barcode) {
+        if (barcode == null) return null;
+        return productRepository.findByBarcode(barcode.trim()).orElse(null);
+    }
+
     @Transactional
     public Product saveProduct(SaveProductRequest req) {
         String sku = req.getSku() != null ? req.getSku().trim().toUpperCase() : "";
@@ -239,14 +390,14 @@ public class MappingService {
             throw new IllegalArgumentException("Both English and Khmer names are required");
         }
 
+        Product p;
         if (req.getId() == null || req.getId().isEmpty()) {
             if (productRepository.existsBySku(sku)) {
                 throw new IllegalArgumentException("This SKU already exists");
             }
-            Product p = new Product(uid(), sku, req.getNameEn().trim(), req.getNameKm().trim());
-            return productRepository.save(p);
+            p = new Product(uid(), sku, req.getNameEn().trim(), req.getNameKm().trim());
         } else {
-            Product p = productRepository.findById(req.getId())
+            p = productRepository.findById(req.getId())
                     .orElseThrow(() -> new IllegalArgumentException("Product not found"));
             if (productRepository.existsBySkuAndIdNot(sku, req.getId())) {
                 throw new IllegalArgumentException("This SKU already exists");
@@ -254,8 +405,18 @@ public class MappingService {
             p.setSku(sku);
             p.setNameEn(req.getNameEn().trim());
             p.setNameKm(req.getNameKm().trim());
-            return productRepository.save(p);
         }
+
+        if (req.getCategory() != null) p.setCategory(req.getCategory());
+        if (req.getCategoryDesc() != null) p.setCategoryDesc(req.getCategoryDesc());
+        if (req.getBarcode() != null) p.setBarcode(req.getBarcode());
+        if (req.getPrice() != null) p.setPrice(req.getPrice());
+        if (req.getUnit() != null) p.setUnit(req.getUnit());
+        if (req.getStockQty() != null) p.setStockQty(req.getStockQty());
+        if (req.getImage() != null) p.setImage(req.getImage());
+        if (req.getStatus() != null) p.setStatus(req.getStatus());
+
+        return productRepository.save(p);
     }
 
     @Transactional
@@ -264,6 +425,19 @@ public class MappingService {
             throw new IllegalArgumentException("Product is assigned to a block or mapping. Remove it from blocks first.");
         }
         productRepository.deleteById(id);
+    }
+
+    // ==========================================
+    // Slot mapping operations
+    // ==========================================
+    @Transactional(readOnly = true)
+    public List<SlotMapping> getAllMappings() {
+        return slotMappingRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public SlotMapping getMappingById(String id) {
+        return slotMappingRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Mapping not found: " + id));
     }
 
     @Transactional
@@ -314,9 +488,13 @@ public class MappingService {
         slotMappingRepository.deleteById(id);
     }
 
+    // ==========================================
+    // Reset and Import operations
+    // ==========================================
     @Transactional
     public void resetAll() {
         slotMappingRepository.deleteAll();
+        locationCodeRepository.deleteAll();
         blockRepository.deleteAll();
         floorRepository.deleteAll();
         tableRepository.deleteAll();
@@ -325,65 +503,347 @@ public class MappingService {
     }
 
     @Transactional
+    public void importState(MappingStateDto state) {
+        resetAll();
+        if (state.getZones() != null && !state.getZones().isEmpty()) {
+            zoneRepository.saveAll(state.getZones());
+        }
+        if (state.getTables() != null && !state.getTables().isEmpty()) {
+            tableRepository.saveAll(state.getTables());
+        }
+        if (state.getFloors() != null && !state.getFloors().isEmpty()) {
+            floorRepository.saveAll(state.getFloors());
+        }
+        if (state.getProducts() != null && !state.getProducts().isEmpty()) {
+            productRepository.saveAll(state.getProducts());
+        }
+        if (state.getBlocks() != null && !state.getBlocks().isEmpty()) {
+            blockRepository.saveAll(state.getBlocks());
+        }
+        if (state.getMappings() != null && !state.getMappings().isEmpty()) {
+            slotMappingRepository.saveAll(state.getMappings());
+        }
+        if (state.getLocationCodes() != null && !state.getLocationCodes().isEmpty()) {
+            locationCodeRepository.saveAll(state.getLocationCodes());
+        } else if (state.getBlocks() != null && !state.getBlocks().isEmpty()) {
+            List<LocationCode> autoLocs = new ArrayList<>();
+            for (Block b : state.getBlocks()) {
+                String code = b.getCode() != null ? b.getCode() : b.getLocationCode();
+                if (code != null) {
+                    LocationCode loc = new LocationCode(
+                        "loc-" + b.getId(),
+                        code,
+                        code,
+                        "BG01",
+                        "សាខាទី១",
+                        null, null, null,
+                        null, null, null,
+                        null, null,
+                        b.getCell(), b.getCell(),
+                        b.getPosition(),
+                        b.getCategoryDesc(),
+                        b.getCategoryEn(),
+                        b.getCategoryKm(),
+                        code,
+                        null,
+                        code.startsWith("SR-") ? "STOCK_ROOM" : "STORE",
+                        "ACTIVE",
+                        b.getId(),
+                        b.getProductId()
+                    );
+                    autoLocs.add(loc);
+                }
+            }
+            if (!autoLocs.isEmpty()) {
+                locationCodeRepository.saveAll(autoLocs);
+            }
+        }
+    }
+
+    // ==========================================
+    // Seed default Planogram data
+    // ==========================================
+    @Transactional
     public void seedDefaultData() {
         resetAll();
+        try {
+            InputStream is = getClass().getResourceAsStream("/planogramRaw.json");
+            if (is != null) {
+                ObjectMapper mapper = new ObjectMapper();
+                JsonNode root = mapper.readTree(is);
+                if (root.isArray() && root.size() > 0) {
+                    seedFromPlanogramJson(root);
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Could not load planogramRaw.json: " + e.getMessage());
+        }
+    }
 
-        List<Product> products = List.of(
-                new Product(uid(), "COKE-330", "Coca-Cola Can 330ml", "កូកាកូឡា កំប៉ុង ៣៣០មីលីលីត្រ"),
-                new Product(uid(), "WATER-500", "Drinking Water 500ml", "ទឹកសុទ្ធ ៥០០មីលីលីត្រ"),
-                new Product(uid(), "NOODLE-01", "Instant Noodles Chicken", "មីកំប៉ុង រសជាតិមាន់"),
-                new Product(uid(), "MILK-1L", "Fresh Milk 1L", "ទឹកដោះគោស្រស់ ១លីត្រ"),
-                new Product(uid(), "RICE-5KG", "Jasmine Rice 5kg", "អង្ករម្លិះ ៥គីឡូក្រាម"),
-                new Product(uid(), "SOAP-100", "Bath Soap 100g", "សាប៊ូងូតទឹក ១០០ក្រាម")
-        );
-        products = productRepository.saveAll(products);
+    private void seedFromPlanogramJson(JsonNode root) {
+        Map<String, Product> productMap = new LinkedHashMap<>();
+        List<Product> productsToSave = new ArrayList<>();
+        int pSeq = 1;
 
-        // Generate 3 zones, 2 tables, 5 floors, 3 blocks for STORE and STOCK_ROOM
-        GenerateStructureRequest reqStore = new GenerateStructureRequest();
-        reqStore.setArea("STORE");
-        reqStore.setZones(3);
-        reqStore.setTables(2);
-        reqStore.setFloors(5);
-        reqStore.setBlocks(3);
-        generateStructure(reqStore);
+        for (JsonNode node : root) {
+            String zone = node.path("zone").asText("GRC");
+            String catDesc = node.path("categoryDesc").asText(zone + " Product");
+            String nameEn = node.path("categoryEn").asText(catDesc);
+            String nameKm = node.path("categoryKm").asText(catDesc);
+            String barcode = node.hasNonNull("barcode") ? node.path("barcode").asText() : null;
 
-        GenerateStructureRequest reqStock = new GenerateStructureRequest();
-        reqStock.setArea("STOCK_ROOM");
-        reqStock.setZones(3);
-        reqStock.setTables(2);
-        reqStock.setFloors(5);
-        reqStock.setBlocks(3);
-        generateStructure(reqStock);
+            if (!productMap.containsKey(catDesc)) {
+                String sku = zone + "-" + String.format("%03d", pSeq);
+                String id = "p-" + zone.toLowerCase().replaceAll("[^a-z0-9]", "") + "-" + pSeq;
+                Product p = new Product(id, sku, nameEn, nameKm, zone, catDesc);
+                p.setBarcode(barcode);
+                p.setUnit("PCS");
+                p.setStockQty(50);
+                p.setStatus("ACTIVE");
+                productMap.put(catDesc, p);
+                productsToSave.add(p);
+                pSeq++;
+            }
+        }
+        productRepository.saveAll(productsToSave);
 
-        // Map first 6 store blocks to first 6 stock blocks with products
-        List<Zone> storeZones = zoneRepository.findByAreaOrderByNumberAsc("STORE");
-        List<Zone> stockZones = zoneRepository.findByAreaOrderByNumberAsc("STOCK_ROOM");
+        Map<String, Zone> zoneMap = new LinkedHashMap<>();
+        List<Zone> zonesToSave = new ArrayList<>();
+        int zNum = 1;
 
-        if (!storeZones.isEmpty() && !stockZones.isEmpty()) {
-            List<StoreTable> sTables = tableRepository.findByZoneIdOrderByNumberAsc(storeZones.get(0).getId());
-            List<StoreTable> rTables = tableRepository.findByZoneIdOrderByNumberAsc(stockZones.get(0).getId());
+        Map<String, StoreTable> tableMap = new LinkedHashMap<>();
+        List<StoreTable> tablesToSave = new ArrayList<>();
+        int tNum = 1;
 
-            if (!sTables.isEmpty() && !rTables.isEmpty()) {
-                List<Floor> sFloors = floorRepository.findByTableIdOrderByNumberAsc(sTables.get(0).getId());
-                List<Floor> rFloors = floorRepository.findByTableIdOrderByNumberAsc(rTables.get(0).getId());
+        Map<String, Floor> floorMap = new LinkedHashMap<>();
+        List<Floor> floorsToSave = new ArrayList<>();
+        int fNum = 1;
 
-                if (!sFloors.isEmpty() && !rFloors.isEmpty()) {
-                    List<Block> sBlocks = blockRepository.findByFloorIdOrderByNumberAsc(sFloors.get(0).getId());
-                    List<Block> rBlocks = blockRepository.findByFloorIdOrderByNumberAsc(rFloors.get(0).getId());
+        List<Block> blocksToSave = new ArrayList<>();
+        List<LocationCode> locationCodesToSave = new ArrayList<>();
+        int bNum = 1;
 
-                    int count = Math.min(Math.min(sBlocks.size(), rBlocks.size()), products.size());
-                    for (int i = 0; i < count; i++) {
-                        Block sb = sBlocks.get(i);
-                        Block rb = rBlocks.get(i);
-                        Product p = products.get(i);
+        for (JsonNode node : root) {
+            String zoneKey = node.path("zone").asText();
+            String zoneName = node.path("zoneName").asText(zoneKey);
+            String zoneNameKm = node.path("zoneNameKm").asText(zoneName);
+            String round = node.path("round").asText("R01");
+            String side = node.path("side").asText("L");
+            String bay = node.path("block").asText("B01");
+            String code = node.path("code").asText();
+            String catDesc = node.path("categoryDesc").asText();
+            String cell = node.path("cell").asText();
+            String position = node.path("position").asText();
+            String catEn = node.path("categoryEn").asText(catDesc);
+            String catKm = node.path("categoryKm").asText(catDesc);
+            String barcode = node.hasNonNull("barcode") ? node.path("barcode").asText() : code;
+            String remark = node.hasNonNull("remark") ? node.path("remark").asText() : "";
+            String store = node.hasNonNull("store") ? node.path("store").asText("BG01") : "BG01";
+            String storeName = node.hasNonNull("storeName") ? node.path("storeName").asText("សាខាទី១") : "សាខាទី១";
 
-                        sb.setProductId(p.getId());
-                        blockRepository.save(sb);
+            Zone zone = zoneMap.get(zoneKey);
+            if (zone == null) {
+                String zid = "zone-" + zoneKey.toLowerCase().replaceAll("[^a-z0-9]", "");
+                zone = new Zone(zid, "STORE", zNum++, zoneKey, zoneKey + " - " + zoneName, zoneKey + " - " + zoneNameKm);
+                zoneMap.put(zoneKey, zone);
+                zonesToSave.add(zone);
+            }
 
-                        createMapping(sb.getId(), rb.getId());
+            String tKey = zone.getId() + "__" + round + "__" + side;
+            StoreTable table = tableMap.get(tKey);
+            if (table == null) {
+                String tid = "tbl-" + zone.getCode().toLowerCase().replaceAll("[^a-z0-9]", "") + "-" + round.toLowerCase() + "-" + side.toLowerCase();
+                String sideLabel = "L".equalsIgnoreCase(side) ? "Left" : "Right";
+                String sideKm = "L".equalsIgnoreCase(side) ? "ឆ្វេង" : "ស្តាំ";
+                table = new StoreTable(tid, zone.getId(), tNum++, round + "-" + side, round, side, "Round " + round + " (" + sideLabel + ")", "ជួរ " + round + " (" + sideKm + ")");
+                tableMap.put(tKey, table);
+                tablesToSave.add(table);
+            }
+
+            String fKey = table.getId() + "__" + bay;
+            Floor floor = floorMap.get(fKey);
+            if (floor == null) {
+                String fid = "flr-" + table.getId() + "-" + bay.toLowerCase();
+                floor = new Floor(fid, table.getId(), fNum++, bay, bay, "Block " + bay, "ប្លុក " + bay);
+                floorMap.put(fKey, floor);
+                floorsToSave.add(floor);
+            }
+
+            Product prod = productMap.get(catDesc);
+            String bid = "blk-" + code.toLowerCase().replaceAll("[^a-z0-9]", "-");
+            Block blk = new Block(bid, floor.getId(), bNum++, code, code, cell, position, catDesc, catEn, catKm, prod != null ? prod.getId() : null);
+            blocksToSave.add(blk);
+
+            LocationCode loc = new LocationCode(
+                "loc-" + (code != null ? code.toLowerCase().replaceAll("[^a-z0-9]", "-") : uid()),
+                code,
+                code,
+                store,
+                storeName,
+                zoneKey,
+                zoneName,
+                zoneNameKm,
+                round,
+                round,
+                side,
+                bay,
+                bay,
+                cell,
+                cell,
+                position,
+                catDesc,
+                catEn,
+                catKm,
+                barcode,
+                remark,
+                "STORE",
+                "ACTIVE",
+                bid,
+                prod != null ? prod.getId() : null
+            );
+            locationCodesToSave.add(loc);
+        }
+
+        zoneRepository.saveAll(zonesToSave);
+        tableRepository.saveAll(tablesToSave);
+        floorRepository.saveAll(floorsToSave);
+        blockRepository.saveAll(blocksToSave);
+
+        // Realistic Stock Room Structure
+        String[][] stockDefs = {
+            {"SR-GRC", "Grocery Reserve (SR)", "ស្តុកទំនិញស្ងួត"},
+            {"SR-PERA", "Cold Room - Perishable (SR)", "បន្ទប់ត្រជាក់ បន្លែ ផ្លែឈើ"},
+            {"SR-DD", "Dairy & Chilled Storage (SR)", "ស្តុកទឹកដោះគោ និងត្រជាក់"},
+            {"SR-HBC", "Health & Beauty Storage (SR)", "ស្តុកគ្រឿងសម្អាង និងថែទាំ"},
+            {"SR-NF", "Non-Food Storage (SR)", "ស្តុកសម្ភារៈប្រើប្រាស់"}
+        };
+        List<Zone> sZones = new ArrayList<>();
+        List<StoreTable> sTables = new ArrayList<>();
+        List<Floor> sFloors = new ArrayList<>();
+        List<Block> sBlocks = new ArrayList<>();
+
+        for (String[] def : stockDefs) {
+            String szId = "stock-zone-" + def[0].toLowerCase();
+            Zone sz = new Zone(szId, "STOCK_ROOM", zNum++, def[0], def[1], def[2]);
+            sZones.add(sz);
+
+            for (int r = 1; r <= 2; r++) {
+                String stId = "stock-tbl-" + def[0].toLowerCase() + "-r" + r;
+                StoreTable st = new StoreTable(stId, sz.getId(), tNum++, "RACK-0" + r, "R" + r, "BOTH", "Rack " + r, "ធ្នើរ " + r);
+                sTables.add(st);
+
+                for (int lvl = 1; lvl <= 4; lvl++) {
+                    String sfId = "stock-flr-" + st.getId() + "-lvl" + lvl;
+                    Floor sf = new Floor(sfId, st.getId(), fNum++, "LVL-" + lvl, "LVL-" + lvl, "Level " + lvl, "ជាន់ទី " + lvl);
+                    sFloors.add(sf);
+
+                    for (int bin = 1; bin <= 4; bin++) {
+                        String sbId = "stock-blk-" + sf.getId() + "-bin" + bin;
+                        String binCode = def[0] + "-R0" + r + "-L" + lvl + "-B0" + bin;
+                        Block sb = new Block(sbId, sf.getId(), bNum++, binCode, binCode, "S0" + bin, "P01", def[1], def[1], def[2], null);
+                        sBlocks.add(sb);
+
+                        LocationCode stockLoc = new LocationCode(
+                            "loc-" + sbId,
+                            binCode,
+                            binCode,
+                            "BG01",
+                            "សាខាទី១ (B' Groceries Hyperstore)",
+                            def[0],
+                            def[1],
+                            def[2],
+                            "R0" + r,
+                            "R0" + r,
+                            "BOTH",
+                            "B0" + bin,
+                            "B0" + bin,
+                            "LVL-" + lvl,
+                            "S0" + bin,
+                            "P01",
+                            def[1],
+                            def[1],
+                            def[2],
+                            binCode,
+                            "Stock Room Reserve Rack",
+                            "STOCK_ROOM",
+                            "ACTIVE",
+                            sbId,
+                            null
+                        );
+                        locationCodesToSave.add(stockLoc);
                     }
                 }
             }
         }
+        zoneRepository.saveAll(sZones);
+        tableRepository.saveAll(sTables);
+        floorRepository.saveAll(sFloors);
+        blockRepository.saveAll(sBlocks);
+        locationCodeRepository.saveAll(locationCodesToSave);
+
+        // Initial refill mappings
+        List<SlotMapping> mappings = new ArrayList<>();
+        int mapCount = Math.min(sBlocks.size(), 25);
+        for (int i = 0; i < mapCount; i++) {
+            Block storeB = blocksToSave.get(i);
+            Block stockB = sBlocks.get(i);
+            if (storeB.getProductId() != null) {
+                stockB.setProductId(storeB.getProductId());
+                blockRepository.save(stockB);
+                mappings.add(new SlotMapping(uid(), "MS-" + String.format("%02d", i + 1), storeB.getId(), stockB.getId(), storeB.getProductId()));
+            }
+        }
+        slotMappingRepository.saveAll(mappings);
+    }
+
+    // ==========================================
+    // LocationCode operations
+    // ==========================================
+    @Transactional(readOnly = true)
+    public List<LocationCode> getAllLocationCodes() {
+        return locationCodeRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocationCode> getLocationCodesByArea(String area) {
+        if (area == null || area.isBlank() || "ALL".equalsIgnoreCase(area)) {
+            return locationCodeRepository.findAll();
+        }
+        return locationCodeRepository.findByAreaOrderByCodeAsc(area);
+    }
+
+    @Transactional(readOnly = true)
+    public LocationCode getLocationCodeById(String id) {
+        return locationCodeRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Location code not found: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public LocationCode getLocationCodeByCode(String code) {
+        return locationCodeRepository.findByCode(code)
+                .or(() -> locationCodeRepository.findByFullCode(code))
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocationCode> searchLocationCodes(String query) {
+        if (query == null || query.isBlank()) {
+            return locationCodeRepository.findAll();
+        }
+        return locationCodeRepository.search(query.trim());
+    }
+
+    @Transactional
+    public LocationCode saveLocationCode(LocationCode loc) {
+        if (loc.getId() == null || loc.getId().isBlank()) {
+            loc.setId("loc-" + (loc.getCode() != null ? loc.getCode().toLowerCase().replaceAll("[^a-z0-9]", "-") : uid()));
+        }
+        return locationCodeRepository.save(loc);
+    }
+
+    @Transactional
+    public void deleteLocationCode(String id) {
+        locationCodeRepository.deleteById(id);
     }
 }

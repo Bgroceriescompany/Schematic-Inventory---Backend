@@ -5,6 +5,8 @@ public class UserDto {
     private String username;
     private String fullName;
     private String role;
+    private boolean active = true;
+    private boolean mustChangePassword;
 
     public UserDto() {}
     public UserDto(Long id, String username, String fullName, String role) {
@@ -12,6 +14,17 @@ public class UserDto {
         this.username = username;
         this.fullName = fullName;
         this.role = role;
+        this.active = true;
+        this.mustChangePassword = false;
+    }
+
+    public UserDto(Long id, String username, String fullName, String role, boolean active, boolean mustChangePassword) {
+        this.id = id;
+        this.username = username;
+        this.fullName = fullName;
+        this.role = role;
+        this.active = active;
+        this.mustChangePassword = mustChangePassword;
     }
 
     public Long getId() { return id; }
@@ -25,4 +38,10 @@ public class UserDto {
 
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+
+    public boolean isMustChangePassword() { return mustChangePassword; }
+    public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
 }

@@ -15,15 +15,18 @@ public class DataInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final MappingService mappingService;
     private final ZoneRepository zoneRepository;
+    private final com.bgroceries.mapping.repository.LocationCodeRepository locationCodeRepository;
 
     public DataInitializer(UserRepository userRepository,
                            PasswordEncoder passwordEncoder,
                            MappingService mappingService,
-                           ZoneRepository zoneRepository) {
+                           ZoneRepository zoneRepository,
+                           com.bgroceries.mapping.repository.LocationCodeRepository locationCodeRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.mappingService = mappingService;
         this.zoneRepository = zoneRepository;
+        this.locationCodeRepository = locationCodeRepository;
     }
 
     @Override
@@ -33,11 +36,11 @@ public class DataInitializer implements CommandLineRunner {
         seedUser("staff", "staff123", "Shelf Staff", "SHELF_STAFF");
         seedUser("stock", "stock123", "Stock Controller", "STOCK_CONTROLLER");
 
-        // Seed initial store layout if DB has no zones
-        if (zoneRepository.count() == 0) {
-            System.out.println("No zones found in database. Initializing 3x2x5x3 structure...");
+        // Seed initial store layout if DB has no zones or no location codes
+        if (zoneRepository.count() == 0 || locationCodeRepository.count() == 0) {
+            System.out.println("Initializing B'Groceries Planogram with Location Codes (852 slots)...");
             mappingService.seedDefaultData();
-            System.out.println("Default store and stockroom mapping initialized successfully.");
+            System.out.println("B'Groceries Planogram, Location Codes, and stockroom mapping initialized successfully.");
         }
     }
 
