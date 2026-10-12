@@ -345,7 +345,21 @@ public class MappingService {
             b.setProductId(null);
         }
 
-        return blockRepository.save(b);
+        Block saved = blockRepository.save(b);
+
+        // Also synchronize LocationCode entity if matching blockId or code exists
+        try {
+            List<LocationCode> locs = locationCodeRepository.findByBlockId(blockId);
+            if (locs.isEmpty() && b.getCode() != null) {
+                locationCodeRepository.findByCode(b.getCode()).ifPresent(locs::add);
+            }
+            for (LocationCode loc : locs) {
+                loc.setProductId(b.getProductId());
+                locationCodeRepository.save(loc);
+            }
+        } catch (Exception ignored) {}
+
+        return saved;
     }
 
     // ==========================================
@@ -384,27 +398,38 @@ public class MappingService {
     @Transactional
     public Product saveProduct(SaveProductRequest req) {
         String sku = req.getSku() != null ? req.getSku().trim().toUpperCase() : "";
-        if (sku.isEmpty()) throw new IllegalArgumentException("SKU is required");
-        if (req.getNameEn() == null || req.getNameEn().trim().isEmpty() ||
-            req.getNameKm() == null || req.getNameKm().trim().isEmpty()) {
-            throw new IllegalArgumentException("Both English and Khmer names are required");
+        if (sku.isEmpty()) {
+            sku = "PRD-" + System.currentTimeMillis();
+        }
+
+        String nameEn = req.getNameEn() != null ? req.getNameEn().trim() : "";
+        String nameKm = req.getNameKm() != null ? req.getNameKm().trim() : "";
+
+        if (nameEn.isEmpty() && nameKm.isEmpty()) {
+            throw new IllegalArgumentException("Product description/name is required");
+        }
+        if (nameEn.isEmpty()) {
+            nameEn = nameKm;
+        }
+        if (nameKm.isEmpty()) {
+            nameKm = nameEn;
         }
 
         Product p;
         if (req.getId() == null || req.getId().isEmpty()) {
             if (productRepository.existsBySku(sku)) {
-                throw new IllegalArgumentException("This SKU already exists");
+                throw new IllegalArgumentException("This SKU already exists: " + sku);
             }
-            p = new Product(uid(), sku, req.getNameEn().trim(), req.getNameKm().trim());
+            p = new Product(uid(), sku, nameEn, nameKm);
         } else {
             p = productRepository.findById(req.getId())
                     .orElseThrow(() -> new IllegalArgumentException("Product not found"));
             if (productRepository.existsBySkuAndIdNot(sku, req.getId())) {
-                throw new IllegalArgumentException("This SKU already exists");
+                throw new IllegalArgumentException("This SKU already exists: " + sku);
             }
             p.setSku(sku);
-            p.setNameEn(req.getNameEn().trim());
-            p.setNameKm(req.getNameKm().trim());
+            p.setNameEn(nameEn);
+            p.setNameKm(nameKm);
         }
 
         if (req.getCategory() != null) p.setCategory(req.getCategory());
@@ -478,6 +503,17 @@ public class MappingService {
         // Assign product to stock block as well
         stockB.setProductId(storeB.getProductId());
         blockRepository.save(stockB);
+
+        try {
+            List<LocationCode> sLocs = locationCodeRepository.findByBlockId(stockBlockId);
+            if (sLocs.isEmpty() && stockB.getCode() != null) {
+                locationCodeRepository.findByCode(stockB.getCode()).ifPresent(sLocs::add);
+            }
+            for (LocationCode loc : sLocs) {
+                loc.setProductId(stockB.getProductId());
+                locationCodeRepository.save(loc);
+            }
+        } catch (Exception ignored) {}
 
         SlotMapping mapping = new SlotMapping(uid(), code, storeBlockId, stockBlockId, storeB.getProductId());
         return slotMappingRepository.save(mapping);
@@ -582,32 +618,6 @@ public class MappingService {
     }
 
     private void seedFromPlanogramJson(JsonNode root) {
-        Map<String, Product> productMap = new LinkedHashMap<>();
-        List<Product> productsToSave = new ArrayList<>();
-        int pSeq = 1;
-
-        for (JsonNode node : root) {
-            String zone = node.path("zone").asText("GRC");
-            String catDesc = node.path("categoryDesc").asText(zone + " Product");
-            String nameEn = node.path("categoryEn").asText(catDesc);
-            String nameKm = node.path("categoryKm").asText(catDesc);
-            String barcode = node.hasNonNull("barcode") ? node.path("barcode").asText() : null;
-
-            if (!productMap.containsKey(catDesc)) {
-                String sku = zone + "-" + String.format("%03d", pSeq);
-                String id = "p-" + zone.toLowerCase().replaceAll("[^a-z0-9]", "") + "-" + pSeq;
-                Product p = new Product(id, sku, nameEn, nameKm, zone, catDesc);
-                p.setBarcode(barcode);
-                p.setUnit("PCS");
-                p.setStockQty(50);
-                p.setStatus("ACTIVE");
-                productMap.put(catDesc, p);
-                productsToSave.add(p);
-                pSeq++;
-            }
-        }
-        productRepository.saveAll(productsToSave);
-
         Map<String, Zone> zoneMap = new LinkedHashMap<>();
         List<Zone> zonesToSave = new ArrayList<>();
         int zNum = 1;
@@ -670,9 +680,8 @@ public class MappingService {
                 floorsToSave.add(floor);
             }
 
-            Product prod = productMap.get(catDesc);
             String bid = "blk-" + code.toLowerCase().replaceAll("[^a-z0-9]", "-");
-            Block blk = new Block(bid, floor.getId(), bNum++, code, code, cell, position, catDesc, catEn, catKm, prod != null ? prod.getId() : null);
+            Block blk = new Block(bid, floor.getId(), bNum++, code, code, cell, position, catDesc, catEn, catKm, null);
             blocksToSave.add(blk);
 
             LocationCode loc = new LocationCode(
@@ -700,7 +709,7 @@ public class MappingService {
                 "STORE",
                 "ACTIVE",
                 bid,
-                prod != null ? prod.getId() : null
+                null
             );
             locationCodesToSave.add(loc);
         }

@@ -37,7 +37,7 @@ public class Product {
     @Column(name = "stock_qty")
     private Integer stockQty;
 
-    @Column(name = "image", length = 500)
+    @Column(name = "image", columnDefinition = "TEXT")
     private String image;
 
     @Column(name = "status", length = 50)
@@ -115,4 +115,15 @@ public class Product {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    // Frontend compatibility getters
+    public String getCode() { return sku; }
+    public String getName() { return nameEn; }
+    public String getNameKh() { return nameKm; }
+    public String getBarCode() { return barcode; }
+    public Double getBasePrice() { return price; }
+    public String getUom() { return unit; }
+    public Integer getOnHand() { return stockQty; }
+    public Integer getStock() { return stockQty; }
+    public String getImageUrl() { return image; }
 }

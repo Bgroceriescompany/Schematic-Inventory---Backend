@@ -41,6 +41,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         final String jwt = authHeader.substring(7);
+        if (jwt.trim().isEmpty() || "offline-demo-token".equalsIgnoreCase(jwt.trim()) || "null".equalsIgnoreCase(jwt.trim()) || "undefined".equalsIgnoreCase(jwt.trim())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
         try {
             final String username = jwtUtil.extractUsername(jwt);
 

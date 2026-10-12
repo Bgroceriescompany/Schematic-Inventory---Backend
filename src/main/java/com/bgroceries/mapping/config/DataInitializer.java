@@ -36,12 +36,11 @@ public class DataInitializer implements CommandLineRunner {
         seedUser("staff", "staff123", "Shelf Staff", "SHELF_STAFF");
         seedUser("stock", "stock123", "Stock Controller", "STOCK_CONTROLLER");
 
-        // Seed initial store layout if DB has no zones or no location codes
-        if (zoneRepository.count() == 0 || locationCodeRepository.count() == 0) {
-            System.out.println("Initializing B'Groceries Planogram with Location Codes (852 slots)...");
-            mappingService.seedDefaultData();
-            System.out.println("B'Groceries Planogram, Location Codes, and stockroom mapping initialized successfully.");
-        }
+        // Do not auto-seed demo planogram/product data on startup.
+        // mappingService.seedDefaultData() can still be triggered via the /seed endpoint if needed.
+        // if (zoneRepository.count() == 0 || locationCodeRepository.count() == 0) {
+        //     mappingService.seedDefaultData();
+        // }
     }
 
     private void seedUser(String username, String password, String fullName, String role) {

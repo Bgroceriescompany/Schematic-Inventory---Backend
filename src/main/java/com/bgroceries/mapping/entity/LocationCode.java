@@ -88,6 +88,12 @@ public class LocationCode {
     @Column(name = "product_id", length = 64)
     private String productId;
 
+    @Column(name = "linked_store_location", columnDefinition = "TEXT")
+    private String linkedStoreLocation;
+
+    @Column(name = "linked_stock_room", columnDefinition = "TEXT")
+    private String linkedStockRoom;
+
     public LocationCode() {}
 
     public LocationCode(String id, String code, String fullCode, String store, String storeName,
@@ -222,4 +228,18 @@ public class LocationCode {
 
     public String getProductId() { return productId; }
     public void setProductId(String productId) { this.productId = productId; }
+
+    public String getLinkedStoreLocation() { return linkedStoreLocation; }
+    public void setLinkedStoreLocation(String linkedStoreLocation) { this.linkedStoreLocation = linkedStoreLocation; }
+
+    public String getLinkedStockRoom() { return linkedStockRoom; }
+    public void setLinkedStockRoom(String linkedStockRoom) { this.linkedStockRoom = linkedStockRoom; }
+
+    @Transient
+    public String getStockRoomLocation() { return linkedStockRoom; }
+    public void setStockRoomLocation(String stockRoomLocation) {
+        if (stockRoomLocation != null && !stockRoomLocation.isBlank()) {
+            this.linkedStockRoom = stockRoomLocation;
+        }
+    }
 }

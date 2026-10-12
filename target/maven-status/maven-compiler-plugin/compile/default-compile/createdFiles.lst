@@ -9,10 +9,8 @@ com\bgroceries\mapping\repository\ProductRepository.class
 com\bgroceries\mapping\dto\UserDto.class
 com\bgroceries\mapping\config\SecurityConfig.class
 com\bgroceries\mapping\dto\CreateMappingRequest.class
-com\bgroceries\mapping\service\MappingService.class
 com\bgroceries\mapping\dto\AssignProductRequest.class
 com\bgroceries\mapping\config\JwtAuthenticationFilter.class
-com\bgroceries\mapping\controller\LocationCodeController.class
 com\bgroceries\mapping\dto\SaveBlockRequest.class
 com\bgroceries\mapping\dto\SaveProductRequest.class
 com\bgroceries\mapping\repository\SlotMappingRepository.class
@@ -36,8 +34,6 @@ com\bgroceries\mapping\dto\UpdateUserRequest.class
 com\bgroceries\mapping\entity\Product.class
 com\bgroceries\mapping\dto\CreateUserRequest.class
 com\bgroceries\mapping\repository\ZoneRepository.class
-com\bgroceries\mapping\controller\MappingController.class
-com\bgroceries\mapping\controller\ProductController.class
 com\bgroceries\mapping\service\AuthService.class
 com\bgroceries\mapping\entity\User.class
 com\bgroceries\mapping\config\JwtUtil.class
