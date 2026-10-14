@@ -48,8 +48,12 @@ public class MappingController {
     }
 
     @PostMapping("/reset")
-    public ResponseEntity<ApiResponse<MappingStateDto>> reset() {
+    public ResponseEntity<ApiResponse<MappingStateDto>> reset(@RequestParam(required = false) String area) {
         try {
+            if (area != null && !area.trim().isEmpty() && !"ALL".equalsIgnoreCase(area.trim())) {
+                mappingService.resetArea(area.trim().toUpperCase());
+                return ResponseEntity.ok(ApiResponse.ok("Data reset for area: " + area.trim().toUpperCase(), mappingService.getState()));
+            }
             mappingService.resetAll();
             return ResponseEntity.ok(ApiResponse.ok("All data reset", mappingService.getState()));
         } catch (Exception e) {

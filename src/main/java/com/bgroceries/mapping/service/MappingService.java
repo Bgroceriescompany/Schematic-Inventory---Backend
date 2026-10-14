@@ -539,6 +539,79 @@ public class MappingService {
     }
 
     @Transactional
+    public void resetArea(String area) {
+        if (area == null || area.trim().isEmpty() || "ALL".equalsIgnoreCase(area.trim())) {
+            resetAll();
+            return;
+        }
+
+        boolean isStore = "STORE".equalsIgnoreCase(area.trim());
+        boolean isStockRoom = "STOCK_ROOM".equalsIgnoreCase(area.trim());
+
+        if (!isStore && !isStockRoom) {
+            resetAll();
+            return;
+        }
+
+        List<Zone> allZones = zoneRepository.findAll();
+        List<Zone> targetZones = allZones.stream().filter(z -> {
+            if (isStore) {
+                return "STORE".equalsIgnoreCase(z.getArea()) || (z.getArea() == null && !String.valueOf(z.getCode()).startsWith("SR-"));
+            } else {
+                return "STOCK_ROOM".equalsIgnoreCase(z.getArea()) || String.valueOf(z.getCode()).startsWith("SR-");
+            }
+        }).collect(Collectors.toList());
+
+        Set<String> targetZoneIds = targetZones.stream().map(Zone::getId).collect(Collectors.toSet());
+        List<StoreTable> allTables = tableRepository.findAll();
+        List<StoreTable> targetTables = allTables.stream().filter(t -> targetZoneIds.contains(t.getZoneId())).collect(Collectors.toList());
+        Set<String> targetTableIds = targetTables.stream().map(StoreTable::getId).collect(Collectors.toSet());
+
+        List<Floor> allFloors = floorRepository.findAll();
+        List<Floor> targetFloors = allFloors.stream().filter(f -> targetTableIds.contains(f.getTableId())).collect(Collectors.toList());
+        Set<String> targetFloorIds = targetFloors.stream().map(Floor::getId).collect(Collectors.toSet());
+
+        List<Block> allBlocks = blockRepository.findAll();
+        List<Block> targetBlocks = allBlocks.stream().filter(b -> {
+            if (targetFloorIds.contains(b.getFloorId())) return true;
+            if (isStore) {
+                return "STORE".equalsIgnoreCase(b.getArea()) || (b.getArea() == null && !String.valueOf(b.getCode()).startsWith("SR-"));
+            } else {
+                return "STOCK_ROOM".equalsIgnoreCase(b.getArea()) || String.valueOf(b.getCode()).startsWith("SR-");
+            }
+        }).collect(Collectors.toList());
+        Set<String> targetBlockIds = targetBlocks.stream().map(Block::getId).collect(Collectors.toSet());
+
+        // Delete slot mappings
+        List<SlotMapping> allMappings = slotMappingRepository.findAll();
+        List<SlotMapping> targetMappings = allMappings.stream()
+                .filter(m -> targetBlockIds.contains(m.getBlockId()))
+                .collect(Collectors.toList());
+        if (!targetMappings.isEmpty()) {
+            slotMappingRepository.deleteAll(targetMappings);
+        }
+
+        // Delete blocks, floors, tables, zones
+        if (!targetBlocks.isEmpty()) blockRepository.deleteAll(targetBlocks);
+        if (!targetFloors.isEmpty()) floorRepository.deleteAll(targetFloors);
+        if (!targetTables.isEmpty()) tableRepository.deleteAll(targetTables);
+        if (!targetZones.isEmpty()) zoneRepository.deleteAll(targetZones);
+
+        // Delete location codes
+        List<LocationCode> allLocs = locationCodeRepository.findAll();
+        List<LocationCode> targetLocs = allLocs.stream().filter(l -> {
+            if (isStore) {
+                return "STORE".equalsIgnoreCase(l.getArea()) || (l.getArea() == null && !String.valueOf(l.getCode()).startsWith("SR-"));
+            } else {
+                return "STOCK_ROOM".equalsIgnoreCase(l.getArea()) || String.valueOf(l.getCode()).startsWith("SR-");
+            }
+        }).collect(Collectors.toList());
+        if (!targetLocs.isEmpty()) {
+            locationCodeRepository.deleteAll(targetLocs);
+        }
+    }
+
+    @Transactional
     public void importState(MappingStateDto state) {
         resetAll();
         if (state.getZones() != null && !state.getZones().isEmpty()) {
