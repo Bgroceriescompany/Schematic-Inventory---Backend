@@ -25,6 +25,15 @@ public class SaveProductRequest {
     private String imageUrl;
     private String status;
     private Boolean active;
+    private String mainStoreLocationCode;
+    private String stockRoomLocationCode;
+    private String mainStoreLocation;
+    private String stockRoomLocation;
+    private String storeLocationCode;
+    private String stockLocationCode;
+    private String linkedStoreLocation;
+    private String linkedStockRoom;
+    private String locationCode;
 
     public SaveProductRequest() {}
 
@@ -141,4 +150,44 @@ public class SaveProductRequest {
 
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }
+
+    public String getMainStoreLocationCode() {
+        if (mainStoreLocationCode != null && !mainStoreLocationCode.trim().isEmpty()) return mainStoreLocationCode.trim();
+        if (mainStoreLocation != null && !mainStoreLocation.trim().isEmpty()) return mainStoreLocation.trim();
+        if (storeLocationCode != null && !storeLocationCode.trim().isEmpty()) return storeLocationCode.trim();
+        if (linkedStoreLocation != null && !linkedStoreLocation.trim().isEmpty()) return linkedStoreLocation.trim();
+        if (locationCode != null && !locationCode.trim().isEmpty()) return locationCode.trim();
+        return null;
+    }
+    public void setMainStoreLocationCode(String mainStoreLocationCode) { this.mainStoreLocationCode = mainStoreLocationCode; }
+
+    public String getStockRoomLocationCode() {
+        if (stockRoomLocationCode != null && !stockRoomLocationCode.trim().isEmpty()) return stockRoomLocationCode.trim();
+        if (stockRoomLocation != null && !stockRoomLocation.trim().isEmpty()) return stockRoomLocation.trim();
+        if (stockLocationCode != null && !stockLocationCode.trim().isEmpty()) return stockLocationCode.trim();
+        if (linkedStockRoom != null && !linkedStockRoom.trim().isEmpty()) return linkedStockRoom.trim();
+        return null;
+    }
+    public void setStockRoomLocationCode(String stockRoomLocationCode) { this.stockRoomLocationCode = stockRoomLocationCode; }
+
+    public String getMainStoreLocation() { return getMainStoreLocationCode(); }
+    public void setMainStoreLocation(String mainStoreLocation) { this.mainStoreLocation = mainStoreLocation; }
+
+    public String getStockRoomLocation() { return getStockRoomLocationCode(); }
+    public void setStockRoomLocation(String stockRoomLocation) { this.stockRoomLocation = stockRoomLocation; }
+
+    public String getStoreLocationCode() { return getMainStoreLocationCode(); }
+    public void setStoreLocationCode(String storeLocationCode) { this.storeLocationCode = storeLocationCode; }
+
+    public String getStockLocationCode() { return getStockRoomLocationCode(); }
+    public void setStockLocationCode(String stockLocationCode) { this.stockLocationCode = stockLocationCode; }
+
+    public String getLinkedStoreLocation() { return getMainStoreLocationCode(); }
+    public void setLinkedStoreLocation(String linkedStoreLocation) { this.linkedStoreLocation = linkedStoreLocation; }
+
+    public String getLinkedStockRoom() { return getStockRoomLocationCode(); }
+    public void setLinkedStockRoom(String linkedStockRoom) { this.linkedStockRoom = linkedStockRoom; }
+
+    public String getLocationCode() { return getMainStoreLocationCode(); }
+    public void setLocationCode(String locationCode) { this.locationCode = locationCode; }
 }

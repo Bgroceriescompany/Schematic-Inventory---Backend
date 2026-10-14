@@ -56,6 +56,21 @@ public class ProductController {
         return ResponseEntity.ok(ApiResponse.ok(product));
     }
 
+    @GetMapping("/by-main-store-location/{code}")
+    public ResponseEntity<ApiResponse<List<Product>>> getProductsByMainStoreLocation(@PathVariable String code) {
+        return ResponseEntity.ok(ApiResponse.ok(mappingService.findProductsByMainStoreLocationCode(code)));
+    }
+
+    @GetMapping("/by-stock-room-location/{code}")
+    public ResponseEntity<ApiResponse<List<Product>>> getProductsByStockRoomLocation(@PathVariable String code) {
+        return ResponseEntity.ok(ApiResponse.ok(mappingService.findProductsByStockRoomLocationCode(code)));
+    }
+
+    @GetMapping("/by-location/{code}")
+    public ResponseEntity<ApiResponse<List<Product>>> getProductsByLocation(@PathVariable String code) {
+        return ResponseEntity.ok(ApiResponse.ok(mappingService.findProductsByLocationCode(code)));
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<Product>> createProduct(@RequestBody SaveProductRequest req) {
         try {

@@ -76,8 +76,17 @@ public class LocationCode {
     @Column(name = "remark", length = 255)
     private String remark;
 
+    public static final String AREA_MAIN_STORE = "STORE";
+    public static final String AREA_STOCK_ROOM = "STOCK_ROOM";
+
+    public static final String TYPE_MAIN_STORE = "MAIN_STORE";
+    public static final String TYPE_STOCK_ROOM = "STOCK_ROOM";
+
     @Column(name = "area", length = 50)
-    private String area = "STORE";
+    private String area = AREA_MAIN_STORE;
+
+    @Column(name = "location_type", length = 50)
+    private String locationType = TYPE_MAIN_STORE;
 
     @Column(name = "status", length = 50)
     private String status = "ACTIVE";
@@ -93,6 +102,12 @@ public class LocationCode {
 
     @Column(name = "linked_stock_room", columnDefinition = "TEXT")
     private String linkedStockRoom;
+
+    @Column(name = "main_store_location_code", columnDefinition = "TEXT")
+    private String mainStoreLocationCode;
+
+    @Column(name = "stock_room_location_code", columnDefinition = "TEXT")
+    private String stockRoomLocationCode;
 
     public LocationCode() {}
 
@@ -217,8 +232,61 @@ public class LocationCode {
     public String getRemark() { return remark; }
     public void setRemark(String remark) { this.remark = remark; }
 
-    public String getArea() { return area; }
-    public void setArea(String area) { this.area = area; }
+    public String getArea() { return area != null ? area : AREA_MAIN_STORE; }
+    public void setArea(String area) {
+        if (area != null) {
+            String u = area.trim().toUpperCase();
+            if (u.equals("MAIN_STORE") || u.equals("MAIN STORE") || u.equals("STORE") || u.equals("FLOOR")) {
+                this.area = AREA_MAIN_STORE;
+                this.locationType = TYPE_MAIN_STORE;
+            } else if (u.equals("STOCK_ROOM") || u.equals("STOCK ROOM") || u.equals("STOCKROOM") || u.equals("WAREHOUSE")) {
+                this.area = AREA_STOCK_ROOM;
+                this.locationType = TYPE_STOCK_ROOM;
+            } else {
+                this.area = u;
+                this.locationType = isStockRoom() ? TYPE_STOCK_ROOM : TYPE_MAIN_STORE;
+            }
+        } else {
+            this.area = AREA_MAIN_STORE;
+            this.locationType = TYPE_MAIN_STORE;
+        }
+    }
+
+    public String getLocationType() {
+        if (locationType != null && !locationType.isBlank()) {
+            return locationType;
+        }
+        return isStockRoom() ? TYPE_STOCK_ROOM : TYPE_MAIN_STORE;
+    }
+
+    public void setLocationType(String locationType) {
+        this.locationType = locationType;
+        if (locationType != null) {
+            String u = locationType.trim().toUpperCase();
+            if (u.contains("STOCK") || u.contains("WAREHOUSE")) {
+                this.area = AREA_STOCK_ROOM;
+            } else if (u.contains("STORE") || u.contains("MAIN")) {
+                this.area = AREA_MAIN_STORE;
+            }
+        }
+    }
+
+    public boolean isMainStore() {
+        if (TYPE_STOCK_ROOM.equalsIgnoreCase(locationType) || "STOCK_ROOM".equalsIgnoreCase(area) || "WAREHOUSE".equalsIgnoreCase(area)) {
+            return false;
+        }
+        if (code != null) {
+            String u = code.trim().toUpperCase();
+            if (u.startsWith("SR-") || u.matches("^R\\d+[-_].*") || u.matches("^R\\d+$")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean isStockRoom() {
+        return !isMainStore();
+    }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
@@ -229,17 +297,111 @@ public class LocationCode {
     public String getProductId() { return productId; }
     public void setProductId(String productId) { this.productId = productId; }
 
-    public String getLinkedStoreLocation() { return linkedStoreLocation; }
-    public void setLinkedStoreLocation(String linkedStoreLocation) { this.linkedStoreLocation = linkedStoreLocation; }
+    public String getMainStoreLocationCode() {
+        if (mainStoreLocationCode != null && !mainStoreLocationCode.isBlank()) {
+            return mainStoreLocationCode;
+        }
+        if (isMainStore()) {
+            return getCode();
+        }
+        return linkedStoreLocation;
+    }
 
-    public String getLinkedStockRoom() { return linkedStockRoom; }
-    public void setLinkedStockRoom(String linkedStockRoom) { this.linkedStockRoom = linkedStockRoom; }
+    public void setMainStoreLocationCode(String mainStoreLocationCode) {
+        this.mainStoreLocationCode = mainStoreLocationCode;
+        if (isMainStore()) {
+            if (this.code == null || this.code.isBlank()) {
+                this.code = mainStoreLocationCode;
+            }
+            if (this.fullCode == null || this.fullCode.isBlank()) {
+                this.fullCode = mainStoreLocationCode;
+            }
+        } else {
+            this.linkedStoreLocation = mainStoreLocationCode;
+        }
+    }
+
+    public String getStockRoomLocationCode() {
+        if (stockRoomLocationCode != null && !stockRoomLocationCode.isBlank()) {
+            return stockRoomLocationCode;
+        }
+        if (isStockRoom()) {
+            return getCode();
+        }
+        return linkedStockRoom;
+    }
+
+    public void setStockRoomLocationCode(String stockRoomLocationCode) {
+        this.stockRoomLocationCode = stockRoomLocationCode;
+        if (isStockRoom()) {
+            if (this.code == null || this.code.isBlank()) {
+                this.code = stockRoomLocationCode;
+            }
+            if (this.fullCode == null || this.fullCode.isBlank()) {
+                this.fullCode = stockRoomLocationCode;
+            }
+        } else {
+            this.linkedStockRoom = stockRoomLocationCode;
+        }
+    }
+
+    public String getLinkedStoreLocation() {
+        if (linkedStoreLocation != null && !linkedStoreLocation.isBlank()) {
+            return linkedStoreLocation;
+        }
+        return isMainStore() ? getCode() : mainStoreLocationCode;
+    }
+
+    public void setLinkedStoreLocation(String linkedStoreLocation) {
+        this.linkedStoreLocation = linkedStoreLocation;
+        if (this.mainStoreLocationCode == null || this.mainStoreLocationCode.isBlank()) {
+            this.mainStoreLocationCode = linkedStoreLocation;
+        }
+    }
+
+    public String getLinkedStockRoom() {
+        if (linkedStockRoom != null && !linkedStockRoom.isBlank()) {
+            return linkedStockRoom;
+        }
+        return isStockRoom() ? getCode() : stockRoomLocationCode;
+    }
+
+    public void setLinkedStockRoom(String linkedStockRoom) {
+        this.linkedStockRoom = linkedStockRoom;
+        if (this.stockRoomLocationCode == null || this.stockRoomLocationCode.isBlank()) {
+            this.stockRoomLocationCode = linkedStockRoom;
+        }
+    }
 
     @Transient
-    public String getStockRoomLocation() { return linkedStockRoom; }
+    public String getMainStoreLocation() {
+        return getMainStoreLocationCode();
+    }
+    public void setMainStoreLocation(String mainStoreLocation) {
+        setMainStoreLocationCode(mainStoreLocation);
+    }
+
+    @Transient
+    public String getStockRoomLocation() {
+        return getStockRoomLocationCode();
+    }
     public void setStockRoomLocation(String stockRoomLocation) {
-        if (stockRoomLocation != null && !stockRoomLocation.isBlank()) {
-            this.linkedStockRoom = stockRoomLocation;
-        }
+        setStockRoomLocationCode(stockRoomLocation);
+    }
+
+    @Transient
+    public String getStoreLocationCode() {
+        return getMainStoreLocationCode();
+    }
+    public void setStoreLocationCode(String storeLocationCode) {
+        setMainStoreLocationCode(storeLocationCode);
+    }
+
+    @Transient
+    public String getStockLocationCode() {
+        return getStockRoomLocationCode();
+    }
+    public void setStockLocationCode(String stockLocationCode) {
+        setStockRoomLocationCode(stockLocationCode);
     }
 }

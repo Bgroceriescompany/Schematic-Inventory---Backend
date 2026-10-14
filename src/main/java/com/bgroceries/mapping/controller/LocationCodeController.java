@@ -46,6 +46,46 @@ public class LocationCodeController {
         return ResponseEntity.ok(ApiResponse.ok(mappingService.searchLocationCodes(query)));
     }
 
+    @GetMapping("/by-main-store/{code}")
+    public ResponseEntity<ApiResponse<List<LocationCode>>> getLocationByMainStore(@PathVariable String code) {
+        return ResponseEntity.ok(ApiResponse.ok(mappingService.getLocationCodesByMainStoreLocation(code)));
+    }
+
+    @GetMapping("/by-stock-room/{code}")
+    public ResponseEntity<ApiResponse<List<LocationCode>>> getLocationByStockRoom(@PathVariable String code) {
+        return ResponseEntity.ok(ApiResponse.ok(mappingService.getLocationCodesByStockRoomLocation(code)));
+    }
+
+    @GetMapping("/main-store")
+    public ResponseEntity<ApiResponse<List<LocationCode>>> getMainStoreLocations() {
+        return ResponseEntity.ok(ApiResponse.ok(mappingService.getMainStoreLocationCodes()));
+    }
+
+    @GetMapping("/stock-room")
+    public ResponseEntity<ApiResponse<List<LocationCode>>> getStockRoomLocations() {
+        return ResponseEntity.ok(ApiResponse.ok(mappingService.getStockRoomLocationCodes()));
+    }
+
+    @PostMapping("/main-store")
+    public ResponseEntity<ApiResponse<LocationCode>> createMainStoreLocation(@RequestBody LocationCode loc) {
+        try {
+            LocationCode saved = mappingService.saveMainStoreLocationCode(loc);
+            return ResponseEntity.ok(ApiResponse.ok("Main Store location code created", saved));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Failed to save Main Store location code: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/stock-room")
+    public ResponseEntity<ApiResponse<LocationCode>> createStockRoomLocation(@RequestBody LocationCode loc) {
+        try {
+            LocationCode saved = mappingService.saveStockRoomLocationCode(loc);
+            return ResponseEntity.ok(ApiResponse.ok("Stock Room location code created", saved));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Failed to save Stock Room location code: " + e.getMessage()));
+        }
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<LocationCode>> createLocation(@RequestBody LocationCode loc) {
         try {

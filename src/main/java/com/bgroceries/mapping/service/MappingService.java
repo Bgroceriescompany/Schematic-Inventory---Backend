@@ -315,6 +315,8 @@ public class MappingService {
         if (req.getCategoryDesc() != null) b.setCategoryDesc(req.getCategoryDesc().trim());
         if (req.getCategoryEn() != null) b.setCategoryEn(req.getCategoryEn().trim());
         if (req.getCategoryKm() != null) b.setCategoryKm(req.getCategoryKm().trim());
+        if (req.getMainStoreLocationCode() != null) b.setMainStoreLocationCode(req.getMainStoreLocationCode().trim());
+        if (req.getStockRoomLocationCode() != null) b.setStockRoomLocationCode(req.getStockRoomLocationCode().trim());
         if (req.getProductId() != null) {
             b.setProductId(req.getProductId().isEmpty() ? null : req.getProductId());
         }
@@ -359,6 +361,22 @@ public class MappingService {
             }
         } catch (Exception ignored) {}
 
+        // Also update product's mainStoreLocationCode or stockRoomLocationCode
+        try {
+            if (productId != null && !productId.isEmpty()) {
+                String blockCode = b.getCode() != null ? b.getCode() : b.getLocationCode();
+                boolean isStockRoom = isStockRoomAreaOrCode(null, blockCode);
+                productRepository.findById(productId).ifPresent(prod -> {
+                    if (isStockRoom) {
+                        prod.setStockRoomLocationCode(blockCode);
+                    } else {
+                        prod.setMainStoreLocationCode(blockCode);
+                    }
+                    productRepository.save(prod);
+                });
+            }
+        } catch (Exception ignored) {}
+
         return saved;
     }
 
@@ -393,6 +411,29 @@ public class MappingService {
     public Product findProductByBarcode(String barcode) {
         if (barcode == null) return null;
         return productRepository.findByBarcode(barcode.trim()).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Product> findProductsByMainStoreLocationCode(String code) {
+        if (code == null || code.isBlank()) return Collections.emptyList();
+        return productRepository.findByMainStoreLocationCode(code.trim());
+    }
+
+    @Transactional(readOnly = true)
+    public List<Product> findProductsByStockRoomLocationCode(String code) {
+        if (code == null || code.isBlank()) return Collections.emptyList();
+        return productRepository.findByStockRoomLocationCode(code.trim());
+    }
+
+    @Transactional(readOnly = true)
+    public List<Product> findProductsByLocationCode(String code) {
+        if (code == null || code.isBlank()) return Collections.emptyList();
+        String trimmed = code.trim();
+        List<Product> list = new ArrayList<>(productRepository.findByMainStoreLocationCode(trimmed));
+        for (Product p : productRepository.findByStockRoomLocationCode(trimmed)) {
+            if (!list.contains(p)) list.add(p);
+        }
+        return list;
     }
 
     @Transactional
@@ -440,6 +481,8 @@ public class MappingService {
         if (req.getStockQty() != null) p.setStockQty(req.getStockQty());
         if (req.getImage() != null) p.setImage(req.getImage());
         if (req.getStatus() != null) p.setStatus(req.getStatus());
+        if (req.getMainStoreLocationCode() != null) p.setMainStoreLocationCode(req.getMainStoreLocationCode());
+        if (req.getStockRoomLocationCode() != null) p.setStockRoomLocationCode(req.getStockRoomLocationCode());
 
         return productRepository.save(p);
     }
@@ -500,9 +543,19 @@ public class MappingService {
 
         String code = String.format("MS-%02d", maxCode + 1);
 
-        // Assign product to stock block as well
+        String mainStoreCode = storeB.getCode() != null ? storeB.getCode() : storeB.getLocationCode();
+        String stockRoomCode = stockB.getCode() != null ? stockB.getCode() : stockB.getLocationCode();
+
+        // Assign product and link location codes on stock block
         stockB.setProductId(storeB.getProductId());
+        stockB.setMainStoreLocationCode(mainStoreCode);
+        stockB.setStockRoomLocationCode(stockRoomCode);
         blockRepository.save(stockB);
+
+        // Link location codes on store block
+        storeB.setStockRoomLocationCode(stockRoomCode);
+        storeB.setMainStoreLocationCode(mainStoreCode);
+        blockRepository.save(storeB);
 
         try {
             List<LocationCode> sLocs = locationCodeRepository.findByBlockId(stockBlockId);
@@ -511,11 +564,32 @@ public class MappingService {
             }
             for (LocationCode loc : sLocs) {
                 loc.setProductId(stockB.getProductId());
+                loc.setMainStoreLocationCode(mainStoreCode);
+                locationCodeRepository.save(loc);
+            }
+
+            List<LocationCode> stLocs = locationCodeRepository.findByBlockId(storeBlockId);
+            if (stLocs.isEmpty() && storeB.getCode() != null) {
+                locationCodeRepository.findByCode(storeB.getCode()).ifPresent(stLocs::add);
+            }
+            for (LocationCode loc : stLocs) {
+                loc.setStockRoomLocationCode(stockRoomCode);
                 locationCodeRepository.save(loc);
             }
         } catch (Exception ignored) {}
 
-        SlotMapping mapping = new SlotMapping(uid(), code, storeBlockId, stockBlockId, storeB.getProductId());
+        // Also update product's mainStoreLocationCode and stockRoomLocationCode
+        try {
+            if (storeB.getProductId() != null) {
+                productRepository.findById(storeB.getProductId()).ifPresent(prod -> {
+                    prod.setMainStoreLocationCode(mainStoreCode);
+                    prod.setStockRoomLocationCode(stockRoomCode);
+                    productRepository.save(prod);
+                });
+            }
+        } catch (Exception ignored) {}
+
+        SlotMapping mapping = new SlotMapping(uid(), code, storeBlockId, stockBlockId, storeB.getProductId(), mainStoreCode, stockRoomCode);
         return slotMappingRepository.save(mapping);
     }
 
@@ -538,6 +612,22 @@ public class MappingService {
         productRepository.deleteAll();
     }
 
+    private boolean isStockRoomAreaOrCode(String area, String code) {
+        if ("STOCK_ROOM".equalsIgnoreCase(area) || "WAREHOUSE".equalsIgnoreCase(area)) {
+            return true;
+        }
+        if ("STORE".equalsIgnoreCase(area)) {
+            return false;
+        }
+        if (code != null) {
+            String upper = code.trim().toUpperCase();
+            if (upper.startsWith("SR-") || upper.equals("SR-WAREHOUSE") || upper.matches("^R\\d+[-_].*") || upper.matches("^R\\d+$")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Transactional
     public void resetArea(String area) {
         if (area == null || area.trim().isEmpty() || "ALL".equalsIgnoreCase(area.trim())) {
@@ -555,11 +645,8 @@ public class MappingService {
 
         List<Zone> allZones = zoneRepository.findAll();
         List<Zone> targetZones = allZones.stream().filter(z -> {
-            if (isStore) {
-                return "STORE".equalsIgnoreCase(z.getArea()) || (z.getArea() == null && !String.valueOf(z.getCode()).startsWith("SR-"));
-            } else {
-                return "STOCK_ROOM".equalsIgnoreCase(z.getArea()) || String.valueOf(z.getCode()).startsWith("SR-");
-            }
+            boolean sr = isStockRoomAreaOrCode(z.getArea(), z.getCode());
+            return isStore ? !sr : sr;
         }).collect(Collectors.toList());
 
         Set<String> targetZoneIds = targetZones.stream().map(Zone::getId).collect(Collectors.toSet());
@@ -574,18 +661,16 @@ public class MappingService {
         List<Block> allBlocks = blockRepository.findAll();
         List<Block> targetBlocks = allBlocks.stream().filter(b -> {
             if (targetFloorIds.contains(b.getFloorId())) return true;
-            if (isStore) {
-                return "STORE".equalsIgnoreCase(b.getArea()) || (b.getArea() == null && !String.valueOf(b.getCode()).startsWith("SR-"));
-            } else {
-                return "STOCK_ROOM".equalsIgnoreCase(b.getArea()) || String.valueOf(b.getCode()).startsWith("SR-");
-            }
+            String code = b.getCode() != null ? b.getCode() : b.getLocationCode();
+            boolean sr = isStockRoomAreaOrCode(null, code);
+            return isStore ? !sr : sr;
         }).collect(Collectors.toList());
         Set<String> targetBlockIds = targetBlocks.stream().map(Block::getId).collect(Collectors.toSet());
 
         // Delete slot mappings
         List<SlotMapping> allMappings = slotMappingRepository.findAll();
         List<SlotMapping> targetMappings = allMappings.stream()
-                .filter(m -> targetBlockIds.contains(m.getBlockId()))
+                .filter(m -> targetBlockIds.contains(m.getStoreBlockId()) || targetBlockIds.contains(m.getStockBlockId()))
                 .collect(Collectors.toList());
         if (!targetMappings.isEmpty()) {
             slotMappingRepository.deleteAll(targetMappings);
@@ -600,11 +685,8 @@ public class MappingService {
         // Delete location codes
         List<LocationCode> allLocs = locationCodeRepository.findAll();
         List<LocationCode> targetLocs = allLocs.stream().filter(l -> {
-            if (isStore) {
-                return "STORE".equalsIgnoreCase(l.getArea()) || (l.getArea() == null && !String.valueOf(l.getCode()).startsWith("SR-"));
-            } else {
-                return "STOCK_ROOM".equalsIgnoreCase(l.getArea()) || String.valueOf(l.getCode()).startsWith("SR-");
-            }
+            boolean sr = isStockRoomAreaOrCode(l.getArea(), l.getCode());
+            return isStore ? !sr : sr;
         }).collect(Collectors.toList());
         if (!targetLocs.isEmpty()) {
             locationCodeRepository.deleteAll(targetLocs);
@@ -639,6 +721,7 @@ public class MappingService {
             for (Block b : state.getBlocks()) {
                 String code = b.getCode() != null ? b.getCode() : b.getLocationCode();
                 if (code != null) {
+                    boolean sr = isStockRoomAreaOrCode(null, code);
                     LocationCode loc = new LocationCode(
                         "loc-" + b.getId(),
                         code,
@@ -655,7 +738,7 @@ public class MappingService {
                         b.getCategoryKm(),
                         code,
                         null,
-                        code.startsWith("SR-") ? "STOCK_ROOM" : "STORE",
+                        sr ? "STOCK_ROOM" : "STORE",
                         "ACTIVE",
                         b.getId(),
                         b.getProductId()
@@ -872,8 +955,11 @@ public class MappingService {
             Block stockB = sBlocks.get(i);
             if (storeB.getProductId() != null) {
                 stockB.setProductId(storeB.getProductId());
+                storeB.setStockRoomLocationCode(stockB.getCode());
+                stockB.setMainStoreLocationCode(storeB.getCode());
                 blockRepository.save(stockB);
-                mappings.add(new SlotMapping(uid(), "MS-" + String.format("%02d", i + 1), storeB.getId(), stockB.getId(), storeB.getProductId()));
+                blockRepository.save(storeB);
+                mappings.add(new SlotMapping(uid(), "MS-" + String.format("%02d", i + 1), storeB.getId(), stockB.getId(), storeB.getProductId(), storeB.getCode(), stockB.getCode()));
             }
         }
         slotMappingRepository.saveAll(mappings);
@@ -916,10 +1002,77 @@ public class MappingService {
         return locationCodeRepository.search(query.trim());
     }
 
+    @Transactional(readOnly = true)
+    public List<LocationCode> getLocationCodesByMainStoreLocation(String mainStoreCode) {
+        if (mainStoreCode == null || mainStoreCode.isBlank()) return Collections.emptyList();
+        return locationCodeRepository.findByMainStoreLocationCode(mainStoreCode.trim());
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocationCode> getLocationCodesByStockRoomLocation(String stockRoomCode) {
+        if (stockRoomCode == null || stockRoomCode.isBlank()) return Collections.emptyList();
+        return locationCodeRepository.findByStockRoomLocationCode(stockRoomCode.trim());
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocationCode> getMainStoreLocationCodes() {
+        return locationCodeRepository.findMainStoreLocations();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocationCode> getStockRoomLocationCodes() {
+        return locationCodeRepository.findStockRoomLocations();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocationCode> searchMainStoreLocationCodes(String query) {
+        if (query == null || query.isBlank()) {
+            return locationCodeRepository.findMainStoreLocations();
+        }
+        return locationCodeRepository.searchMainStoreLocations(query.trim());
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocationCode> searchStockRoomLocationCodes(String query) {
+        if (query == null || query.isBlank()) {
+            return locationCodeRepository.findStockRoomLocations();
+        }
+        return locationCodeRepository.searchStockRoomLocations(query.trim());
+    }
+
+    @Transactional
+    public LocationCode saveMainStoreLocationCode(LocationCode loc) {
+        loc.setArea(LocationCode.AREA_MAIN_STORE);
+        loc.setLocationType(LocationCode.TYPE_MAIN_STORE);
+        return saveLocationCode(loc);
+    }
+
+    @Transactional
+    public LocationCode saveStockRoomLocationCode(LocationCode loc) {
+        loc.setArea(LocationCode.AREA_STOCK_ROOM);
+        loc.setLocationType(LocationCode.TYPE_STOCK_ROOM);
+        return saveLocationCode(loc);
+    }
+
     @Transactional
     public LocationCode saveLocationCode(LocationCode loc) {
         if (loc.getId() == null || loc.getId().isBlank()) {
             loc.setId("loc-" + (loc.getCode() != null ? loc.getCode().toLowerCase().replaceAll("[^a-z0-9]", "-") : uid()));
+        }
+        if (loc.isMainStore()) {
+            if (loc.getMainStoreLocationCode() == null || loc.getMainStoreLocationCode().isBlank()) {
+                loc.setMainStoreLocationCode(loc.getCode());
+            }
+        } else if (loc.isStockRoom()) {
+            if (loc.getStockRoomLocationCode() == null || loc.getStockRoomLocationCode().isBlank()) {
+                loc.setStockRoomLocationCode(loc.getCode());
+            }
+        }
+        if (loc.getMainStoreLocationCode() != null && loc.getLinkedStoreLocation() == null) {
+            loc.setLinkedStoreLocation(loc.getMainStoreLocationCode());
+        }
+        if (loc.getStockRoomLocationCode() != null && loc.getLinkedStockRoom() == null) {
+            loc.setLinkedStockRoom(loc.getStockRoomLocationCode());
         }
         return locationCodeRepository.save(loc);
     }

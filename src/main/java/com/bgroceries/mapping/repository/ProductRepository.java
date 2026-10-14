@@ -16,12 +16,16 @@ public interface ProductRepository extends JpaRepository<Product, String> {
     boolean existsBySku(String sku);
     boolean existsBySkuAndIdNot(String sku, String id);
     List<Product> findByCategory(String category);
+    List<Product> findByMainStoreLocationCode(String mainStoreLocationCode);
+    List<Product> findByStockRoomLocationCode(String stockRoomLocationCode);
 
     @Query("SELECT p FROM Product p WHERE " +
            "LOWER(p.sku) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
            "LOWER(p.nameEn) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
            "LOWER(p.nameKm) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
            "(:q IS NOT NULL AND p.barcode IS NOT NULL AND LOWER(p.barcode) LIKE LOWER(CONCAT('%', :q, '%'))) OR " +
-           "(:q IS NOT NULL AND p.categoryDesc IS NOT NULL AND LOWER(p.categoryDesc) LIKE LOWER(CONCAT('%', :q, '%')))")
+           "(:q IS NOT NULL AND p.categoryDesc IS NOT NULL AND LOWER(p.categoryDesc) LIKE LOWER(CONCAT('%', :q, '%'))) OR " +
+           "(:q IS NOT NULL AND p.mainStoreLocationCode IS NOT NULL AND LOWER(p.mainStoreLocationCode) LIKE LOWER(CONCAT('%', :q, '%'))) OR " +
+           "(:q IS NOT NULL AND p.stockRoomLocationCode IS NOT NULL AND LOWER(p.stockRoomLocationCode) LIKE LOWER(CONCAT('%', :q, '%')))")
     List<Product> searchProducts(@Param("q") String query);
 }

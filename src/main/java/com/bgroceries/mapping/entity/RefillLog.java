@@ -8,7 +8,9 @@ import java.time.LocalDateTime;
     @Index(name = "idx_refill_loc_code", columnList = "location_code"),
     @Index(name = "idx_refill_created_at", columnList = "created_at"),
     @Index(name = "idx_refill_sku", columnList = "product_sku"),
-    @Index(name = "idx_refill_area", columnList = "area")
+    @Index(name = "idx_refill_area", columnList = "area"),
+    @Index(name = "idx_refill_main_store_loc", columnList = "main_store_location_code"),
+    @Index(name = "idx_refill_stock_room_loc", columnList = "stock_room_location_code")
 })
 public class RefillLog {
 
@@ -18,6 +20,12 @@ public class RefillLog {
 
     @Column(name = "location_code", nullable = false, length = 100)
     private String locationCode;
+
+    @Column(name = "main_store_location_code", length = 100)
+    private String mainStoreLocationCode;
+
+    @Column(name = "stock_room_location_code", length = 100)
+    private String stockRoomLocationCode;
 
     @Column(name = "area", length = 50)
     private String area = "STORE"; // STORE | STOCK_ROOM
@@ -109,6 +117,26 @@ public class RefillLog {
 
     public String getLocationCode() { return locationCode; }
     public void setLocationCode(String locationCode) { this.locationCode = locationCode; }
+
+    public String getMainStoreLocationCode() {
+        if (mainStoreLocationCode != null && !mainStoreLocationCode.isBlank()) return mainStoreLocationCode;
+        if ("STORE".equalsIgnoreCase(area)) return locationCode;
+        return null;
+    }
+    public void setMainStoreLocationCode(String mainStoreLocationCode) { this.mainStoreLocationCode = mainStoreLocationCode; }
+
+    public String getStockRoomLocationCode() {
+        if (stockRoomLocationCode != null && !stockRoomLocationCode.isBlank()) return stockRoomLocationCode;
+        if ("STOCK_ROOM".equalsIgnoreCase(area) || "WAREHOUSE".equalsIgnoreCase(area)) return locationCode;
+        return null;
+    }
+    public void setStockRoomLocationCode(String stockRoomLocationCode) { this.stockRoomLocationCode = stockRoomLocationCode; }
+
+    public String getMainStoreLocation() { return getMainStoreLocationCode(); }
+    public void setMainStoreLocation(String s) { setMainStoreLocationCode(s); }
+
+    public String getStockRoomLocation() { return getStockRoomLocationCode(); }
+    public void setStockRoomLocation(String s) { setStockRoomLocationCode(s); }
 
     public String getArea() { return area; }
     public void setArea(String area) { this.area = area; }

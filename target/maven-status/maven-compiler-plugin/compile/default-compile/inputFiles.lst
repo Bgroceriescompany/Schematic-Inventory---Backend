@@ -7,10 +7,12 @@ D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\BrandController.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\CategoryController.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\LocationCodeController.java
+D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\MainStoreLocationController.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\MappingController.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\ProductController.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\ProductGroupController.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\RefillController.java
+D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\StockRoomLocationController.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\UnitOfMeasureController.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\controller\UserController.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\ApiResponse.java
@@ -21,11 +23,13 @@ D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\GenerateStructureRequest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\LoginRequest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\LoginResponse.java
+D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\MainStoreLocationCodeDto.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\MappingStateDto.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\RenameRequest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\ResetPasswordRequest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\SaveBlockRequest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\SaveProductRequest.java
+D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\StockRoomLocationCodeDto.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\UpdateUserRequest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\dto\UserDto.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\main\java\com\bgroceries\mapping\entity\AuditPost.java

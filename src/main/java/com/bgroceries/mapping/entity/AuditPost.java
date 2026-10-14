@@ -8,7 +8,9 @@ import java.time.LocalDateTime;
     @Index(name = "idx_audit_created_at", columnList = "created_at"),
     @Index(name = "idx_audit_type", columnList = "type"),
     @Index(name = "idx_audit_status", columnList = "status"),
-    @Index(name = "idx_audit_loc_code", columnList = "location_code")
+    @Index(name = "idx_audit_loc_code", columnList = "location_code"),
+    @Index(name = "idx_audit_main_store_loc", columnList = "main_store_location_code"),
+    @Index(name = "idx_audit_stock_room_loc", columnList = "stock_room_location_code")
 })
 public class AuditPost {
 
@@ -39,6 +41,12 @@ public class AuditPost {
 
     @Column(name = "location_code", length = 100)
     private String locationCode;
+
+    @Column(name = "main_store_location_code", length = 100)
+    private String mainStoreLocationCode;
+
+    @Column(name = "stock_room_location_code", length = 100)
+    private String stockRoomLocationCode;
 
     @Column(name = "location_name", length = 255)
     private String locationName;
@@ -139,6 +147,18 @@ public class AuditPost {
 
     public String getLocationCode() { return locationCode; }
     public void setLocationCode(String locationCode) { this.locationCode = locationCode; }
+
+    public String getMainStoreLocationCode() { return mainStoreLocationCode != null ? mainStoreLocationCode : locationCode; }
+    public void setMainStoreLocationCode(String mainStoreLocationCode) { this.mainStoreLocationCode = mainStoreLocationCode; }
+
+    public String getStockRoomLocationCode() { return stockRoomLocationCode; }
+    public void setStockRoomLocationCode(String stockRoomLocationCode) { this.stockRoomLocationCode = stockRoomLocationCode; }
+
+    public String getMainStoreLocation() { return getMainStoreLocationCode(); }
+    public void setMainStoreLocation(String s) { setMainStoreLocationCode(s); }
+
+    public String getStockRoomLocation() { return getStockRoomLocationCode(); }
+    public void setStockRoomLocation(String s) { setStockRoomLocationCode(s); }
 
     public String getLocationName() { return locationName; }
     public void setLocationName(String locationName) { this.locationName = locationName; }

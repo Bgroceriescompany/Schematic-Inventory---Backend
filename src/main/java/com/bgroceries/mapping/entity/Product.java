@@ -3,7 +3,12 @@ package com.bgroceries.mapping.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "products")
+@Table(name = "products", indexes = {
+    @Index(name = "idx_prod_sku", columnList = "sku"),
+    @Index(name = "idx_prod_barcode", columnList = "barcode"),
+    @Index(name = "idx_prod_main_store_loc", columnList = "main_store_location_code"),
+    @Index(name = "idx_prod_stock_room_loc", columnList = "stock_room_location_code")
+})
 public class Product {
 
     @Id
@@ -43,6 +48,12 @@ public class Product {
     @Column(name = "status", length = 50)
     private String status;
 
+    @Column(name = "main_store_location_code", length = 100)
+    private String mainStoreLocationCode;
+
+    @Column(name = "stock_room_location_code", length = 100)
+    private String stockRoomLocationCode;
+
     public Product() {}
 
     public Product(String id, String sku, String nameEn, String nameKm) {
@@ -78,6 +89,15 @@ public class Product {
         this.stockQty = stockQty;
         this.image = image;
         this.status = status != null ? status : "ACTIVE";
+    }
+
+    public Product(String id, String sku, String nameEn, String nameKm, String category,
+                   String categoryDesc, String barcode, Double price, String unit,
+                   Integer stockQty, String image, String status,
+                   String mainStoreLocationCode, String stockRoomLocationCode) {
+        this(id, sku, nameEn, nameKm, category, categoryDesc, barcode, price, unit, stockQty, image, status);
+        this.mainStoreLocationCode = mainStoreLocationCode;
+        this.stockRoomLocationCode = stockRoomLocationCode;
     }
 
     public String getId() { return id; }
@@ -116,7 +136,13 @@ public class Product {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    // Frontend compatibility getters
+    public String getMainStoreLocationCode() { return mainStoreLocationCode; }
+    public void setMainStoreLocationCode(String mainStoreLocationCode) { this.mainStoreLocationCode = mainStoreLocationCode; }
+
+    public String getStockRoomLocationCode() { return stockRoomLocationCode; }
+    public void setStockRoomLocationCode(String stockRoomLocationCode) { this.stockRoomLocationCode = stockRoomLocationCode; }
+
+    // Frontend compatibility getters & aliases
     public String getCode() { return sku; }
     public String getName() { return nameEn; }
     public String getNameKh() { return nameKm; }
@@ -126,4 +152,32 @@ public class Product {
     public Integer getOnHand() { return stockQty; }
     public Integer getStock() { return stockQty; }
     public String getImageUrl() { return image; }
+
+    public String getMainStoreLocation() { return mainStoreLocationCode; }
+    public void setMainStoreLocation(String mainStoreLocation) { this.mainStoreLocationCode = mainStoreLocation; }
+
+    public String getStockRoomLocation() { return stockRoomLocationCode; }
+    public void setStockRoomLocation(String stockRoomLocation) { this.stockRoomLocationCode = stockRoomLocation; }
+
+    public String getStoreLocationCode() { return mainStoreLocationCode; }
+    public void setStoreLocationCode(String storeLocationCode) { this.mainStoreLocationCode = storeLocationCode; }
+
+    public String getStockLocationCode() { return stockRoomLocationCode; }
+    public void setStockLocationCode(String stockLocationCode) { this.stockRoomLocationCode = stockLocationCode; }
+
+    public String getLinkedStoreLocation() { return mainStoreLocationCode; }
+    public void setLinkedStoreLocation(String linkedStoreLocation) { this.mainStoreLocationCode = linkedStoreLocation; }
+
+    public String getLinkedStockRoom() { return stockRoomLocationCode; }
+    public void setLinkedStockRoom(String linkedStockRoom) { this.stockRoomLocationCode = linkedStockRoom; }
+
+    public String getLocationCode() {
+        if (mainStoreLocationCode != null && !mainStoreLocationCode.isBlank()) return mainStoreLocationCode;
+        return stockRoomLocationCode;
+    }
+    public void setLocationCode(String locationCode) {
+        if (this.mainStoreLocationCode == null || this.mainStoreLocationCode.isBlank()) {
+            this.mainStoreLocationCode = locationCode;
+        }
+    }
 }
