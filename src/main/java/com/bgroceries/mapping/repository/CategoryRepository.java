@@ -1,4 +1,4 @@
-package com.bgroceries.mapping.repository;
+﻿package com.bgroceries.mapping.repository;
 
 import com.bgroceries.mapping.entity.Category;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,4 +15,8 @@ public interface CategoryRepository extends JpaRepository<Category, String> {
     List<Category> findAllByOrderByCodeAsc();
 
     List<Category> findByActiveTrueOrderByCodeAsc();
+
+    List<Category> findByCategoryTypeIgnoreCaseOrderByCodeAsc(String categoryType);
+
+    List<Category> findByCategoryTypeIgnoreCaseAndActiveTrueOrderByCodeAsc(String categoryType);
 }
