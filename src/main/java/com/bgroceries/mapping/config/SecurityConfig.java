@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 
 @Configuration
 @EnableWebSecurity
+@org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
@@ -94,3 +95,4 @@ public class SecurityConfig {
         return source;
     }
 }
+

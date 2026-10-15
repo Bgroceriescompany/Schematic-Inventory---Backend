@@ -109,6 +109,24 @@ public class LocationCode {
     @Column(name = "stock_room_location_code", columnDefinition = "TEXT")
     private String stockRoomLocationCode;
 
+    @Column(name = "temperature_class", length = 50)
+    private String temperatureClass = "AMBIENT";
+
+    @Column(name = "canonical_code", length = 150)
+    private String canonicalCode;
+
+    @Column(name = "fixture_id", length = 64)
+    private String fixtureId;
+
+    @Column(name = "face", length = 20)
+    private String face = "A";
+
+    @Column(name = "staff_guide_name", length = 255)
+    private String staffGuideName;
+
+    @Column(name = "walking_sequence")
+    private Integer walkingSequence = 0;
+
     public LocationCode() {}
 
     public LocationCode(String id, String code, String fullCode, String store, String storeName,
@@ -144,6 +162,9 @@ public class LocationCode {
         this.blockId = blockId;
         this.productId = productId;
     }
+
+    public String getTemperatureClass() { return temperatureClass != null ? temperatureClass : "AMBIENT"; }
+    public void setTemperatureClass(String temperatureClass) { this.temperatureClass = temperatureClass; }
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -404,4 +425,19 @@ public class LocationCode {
     public void setStockLocationCode(String stockLocationCode) {
         setStockRoomLocationCode(stockLocationCode);
     }
+
+    public String getCanonicalCode() { return canonicalCode; }
+    public void setCanonicalCode(String canonicalCode) { this.canonicalCode = canonicalCode; }
+
+    public String getFixtureId() { return fixtureId; }
+    public void setFixtureId(String fixtureId) { this.fixtureId = fixtureId; }
+
+    public String getFace() { return face; }
+    public void setFace(String face) { this.face = face; }
+
+    public String getStaffGuideName() { return staffGuideName; }
+    public void setStaffGuideName(String staffGuideName) { this.staffGuideName = staffGuideName; }
+
+    public Integer getWalkingSequence() { return walkingSequence != null ? walkingSequence : 0; }
+    public void setWalkingSequence(Integer walkingSequence) { this.walkingSequence = walkingSequence; }
 }

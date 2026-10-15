@@ -1,4 +1,4 @@
-﻿package com.bgroceries.mapping.entity;
+package com.bgroceries.mapping.entity;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;

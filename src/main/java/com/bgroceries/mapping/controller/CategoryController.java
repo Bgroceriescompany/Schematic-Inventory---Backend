@@ -1,4 +1,4 @@
-﻿package com.bgroceries.mapping.controller;
+package com.bgroceries.mapping.controller;
 
 import com.bgroceries.mapping.dto.ApiResponse;
 import com.bgroceries.mapping.entity.Category;

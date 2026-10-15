@@ -54,6 +54,9 @@ public class Product {
     @Column(name = "stock_room_location_code", length = 100)
     private String stockRoomLocationCode;
 
+    @Column(name = "temperature_class", length = 50)
+    private String temperatureClass = "AMBIENT";
+
     public Product() {}
 
     public Product(String id, String sku, String nameEn, String nameKm) {
@@ -99,6 +102,9 @@ public class Product {
         this.mainStoreLocationCode = mainStoreLocationCode;
         this.stockRoomLocationCode = stockRoomLocationCode;
     }
+
+    public String getTemperatureClass() { return temperatureClass != null ? temperatureClass : "AMBIENT"; }
+    public void setTemperatureClass(String temperatureClass) { this.temperatureClass = temperatureClass; }
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -181,3 +187,4 @@ public class Product {
         }
     }
 }
+

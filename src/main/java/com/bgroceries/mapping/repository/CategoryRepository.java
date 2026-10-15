@@ -1,4 +1,4 @@
-﻿package com.bgroceries.mapping.repository;
+package com.bgroceries.mapping.repository;
 
 import com.bgroceries.mapping.entity.Category;
 import org.springframework.data.jpa.repository.JpaRepository;

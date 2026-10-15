@@ -27,6 +27,9 @@ public class RefillLog {
     @Column(name = "stock_room_location_code", length = 100)
     private String stockRoomLocationCode;
 
+    @Column(name = "movement_id", length = 64)
+    private String movementId;
+
     @Column(name = "area", length = 50)
     private String area = "STORE"; // STORE | STOCK_ROOM
 
@@ -112,6 +115,9 @@ public class RefillLog {
         }
     }
 
+    public String getMovementId() { return movementId; }
+    public void setMovementId(String movementId) { this.movementId = movementId; }
+
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
@@ -192,3 +198,4 @@ public class RefillLog {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }
+

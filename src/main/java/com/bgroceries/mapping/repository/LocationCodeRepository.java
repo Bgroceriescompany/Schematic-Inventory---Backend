@@ -13,6 +13,12 @@ import java.util.Optional;
 public interface LocationCodeRepository extends JpaRepository<LocationCode, String> {
 
     Optional<LocationCode> findByCode(String code);
+    Optional<LocationCode> findByCodeIgnoreCase(String code);
+    Optional<LocationCode> findByCanonicalCode(String canonicalCode);
+    Optional<LocationCode> findByCanonicalCodeIgnoreCase(String canonicalCode);
+    boolean existsByCanonicalCodeIgnoreCase(String canonicalCode);
+    boolean existsByCodeIgnoreCase(String code);
+    List<LocationCode> findByFixtureId(String fixtureId);
 
     Optional<LocationCode> findByFullCode(String fullCode);
 

@@ -1,10 +1,15 @@
 package com.bgroceries.mapping.controller;
 
 import com.bgroceries.mapping.dto.ApiResponse;
+import com.bgroceries.mapping.dto.TransferStockRequest;
+import com.bgroceries.mapping.entity.LocationCode;
 import com.bgroceries.mapping.entity.Product;
 import com.bgroceries.mapping.entity.RefillLog;
+import com.bgroceries.mapping.entity.StockMovement;
+import com.bgroceries.mapping.repository.LocationCodeRepository;
 import com.bgroceries.mapping.repository.ProductRepository;
 import com.bgroceries.mapping.repository.RefillLogRepository;
+import com.bgroceries.mapping.service.StockMovementService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,10 +24,17 @@ public class RefillController {
 
     private final RefillLogRepository refillLogRepository;
     private final ProductRepository productRepository;
+    private final LocationCodeRepository locationCodeRepository;
+    private final StockMovementService stockMovementService;
 
-    public RefillController(RefillLogRepository refillLogRepository, ProductRepository productRepository) {
+    public RefillController(RefillLogRepository refillLogRepository,
+                            ProductRepository productRepository,
+                            LocationCodeRepository locationCodeRepository,
+                            StockMovementService stockMovementService) {
         this.refillLogRepository = refillLogRepository;
         this.productRepository = productRepository;
+        this.locationCodeRepository = locationCodeRepository;
+        this.stockMovementService = stockMovementService;
     }
 
     @GetMapping
@@ -62,7 +74,12 @@ public class RefillController {
         return ResponseEntity.ok(ApiResponse.ok(refillLogRepository.findByLocationCodeOrderByCreatedAtDesc(locationCode)));
     }
 
-    @PostMapping
+    /**
+     * Executes a replenishment action.
+     * Moves stock from stock room to main store shelf via StockMovementService,
+     * ensuring immutable ledger append, non-negative stock check, and linking movement_id.
+     */
+    @PostMapping({"", "/complete"})
     public ResponseEntity<ApiResponse<RefillLog>> createRefill(@RequestBody RefillLog log) {
         try {
             if (log.getId() == null || log.getId().trim().isEmpty()) {
@@ -72,35 +89,75 @@ public class RefillController {
                 log.setCreatedAt(LocalDateTime.now());
             }
 
-            // If product exists in catalog, update stock quantity
-            if (log.getProductSku() != null && !log.getProductSku().trim().isEmpty()) {
-                Optional<Product> prodOpt = productRepository.findBySku(log.getProductSku().trim());
-                if (prodOpt.isPresent()) {
-                    Product prod = prodOpt.get();
-                    int currentStock = prod.getStockQty() != null ? prod.getStockQty() : 0;
-                    int addedQty = log.getQuantity() != null ? log.getQuantity() : 0;
-                    prod.setStockQty(currentStock + addedQty);
-                    productRepository.save(prod);
-                    log.setPreviousStock(currentStock);
-                    log.setNewStock(currentStock + addedQty);
-                }
-            } else if (log.getProductId() != null && !log.getProductId().trim().isEmpty()) {
-                Optional<Product> prodOpt = productRepository.findById(log.getProductId().trim());
-                if (prodOpt.isPresent()) {
-                    Product prod = prodOpt.get();
-                    int currentStock = prod.getStockQty() != null ? prod.getStockQty() : 0;
-                    int addedQty = log.getQuantity() != null ? log.getQuantity() : 0;
-                    prod.setStockQty(currentStock + addedQty);
-                    productRepository.save(prod);
-                    log.setPreviousStock(currentStock);
-                    log.setNewStock(currentStock + addedQty);
-                }
+            // Find product
+            Product product = null;
+            if (log.getProductId() != null && !log.getProductId().trim().isEmpty()) {
+                product = productRepository.findById(log.getProductId().trim()).orElse(null);
+            }
+            if (product == null && log.getProductSku() != null && !log.getProductSku().trim().isEmpty()) {
+                product = productRepository.findBySku(log.getProductSku().trim()).orElse(null);
+            }
+            if (product == null) {
+                return ResponseEntity.badRequest().body(ApiResponse.error("Product not found for refill: " + log.getProductSku()));
+            }
+
+            // Resolve destination (Main Store shelf)
+            String toLocStr = (log.getMainStoreLocationCode() != null && !log.getMainStoreLocationCode().trim().isEmpty())
+                    ? log.getMainStoreLocationCode().trim()
+                    : log.getLocationCode();
+            LocationCode toLoc = findLocation(toLocStr);
+            if (toLoc == null) {
+                return ResponseEntity.badRequest().body(ApiResponse.error("Store shelf location not found: " + toLocStr));
+            }
+
+            // Resolve source (Stock Room warehouse rack)
+            String fromLocStr = (log.getStockRoomLocationCode() != null && !log.getStockRoomLocationCode().trim().isEmpty())
+                    ? log.getStockRoomLocationCode().trim()
+                    : product.getStockRoomLocationCode();
+            LocationCode fromLoc = (fromLocStr != null && !fromLocStr.trim().isEmpty()) ? findLocation(fromLocStr) : null;
+
+            int qty = log.getQuantity() != null ? log.getQuantity() : 0;
+            if (qty <= 0) {
+                return ResponseEntity.badRequest().body(ApiResponse.error("Refill quantity must be greater than 0"));
+            }
+
+            // If a valid stock room location is linked, perform transactional REPLENISH movement
+            if (fromLoc != null) {
+                TransferStockRequest transferReq = new TransferStockRequest();
+                transferReq.setProductId(product.getId());
+                transferReq.setFromLocationId(fromLoc.getId());
+                transferReq.setToLocationId(toLoc.getId());
+                transferReq.setQty(qty);
+                transferReq.setBatchNo(log.getBatchLot());
+                transferReq.setType("REPLENISH");
+                transferReq.setRefDoc(log.getId());
+                transferReq.setReason("Shelf replenishment: " + (log.getNotes() != null ? log.getNotes() : "Standard refill"));
+                transferReq.setUserId(log.getOperator());
+
+                StockMovement movement = stockMovementService.transfer(transferReq);
+                log.setMovementId(movement.getId());
+            } else {
+                // If no stock room was assigned yet, receive directly into the store shelf with ledger entry
+                com.bgroceries.mapping.dto.ReceiveStockRequest recReq = new com.bgroceries.mapping.dto.ReceiveStockRequest();
+                recReq.setProductId(product.getId());
+                recReq.setLocationId(toLoc.getId());
+                recReq.setQty(qty);
+                recReq.setBatchNo(log.getBatchLot());
+                recReq.setExpiryDate(log.getExpiryDate());
+                recReq.setRefDoc(log.getId());
+                recReq.setReason("Direct shelf stock / replenishment: " + (log.getNotes() != null ? log.getNotes() : "Refill"));
+                recReq.setUserId(log.getOperator());
+
+                StockMovement movement = stockMovementService.receive(recReq);
+                log.setMovementId(movement.getId());
             }
 
             RefillLog saved = refillLogRepository.save(log);
-            return ResponseEntity.ok(ApiResponse.ok("Refill logged successfully", saved));
+            return ResponseEntity.ok(ApiResponse.ok("Refill completed successfully", saved));
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ApiResponse.error("Failed to record refill: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(ApiResponse.error("Failed to record refill: " + e.getMessage()));
         }
     }
 
@@ -126,5 +183,14 @@ public class RefillController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Failed to delete refill record: " + e.getMessage()));
         }
+    }
+
+    private LocationCode findLocation(String identifier) {
+        if (identifier == null || identifier.trim().isEmpty()) return null;
+        String clean = identifier.trim();
+        return locationCodeRepository.findById(clean)
+                .or(() -> locationCodeRepository.findByCode(clean))
+                .or(() -> locationCodeRepository.findByFullCode(clean))
+                .orElse(null);
     }
 }

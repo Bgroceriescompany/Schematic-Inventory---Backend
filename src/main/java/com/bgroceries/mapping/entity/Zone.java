@@ -25,19 +25,27 @@ public class Zone {
     @Column(name = "name_km", nullable = false)
     private String nameKm;
 
+    @Column(name = "temp_class", length = 20)
+    private String tempClass = "AMBIENT"; // AMBIENT, CHILLED, FROZEN, HOT
+
     public Zone() {}
 
-    public Zone(String id, String area, int number, String code, String nameEn, String nameKm) {
+    public Zone(String id, String area, int number, String code, String nameEn, String nameKm, String tempClass) {
         this.id = id;
         this.area = area;
         this.number = number;
         this.code = code;
         this.nameEn = nameEn;
         this.nameKm = nameKm;
+        this.tempClass = tempClass != null ? tempClass : "AMBIENT";
+    }
+
+    public Zone(String id, String area, int number, String code, String nameEn, String nameKm) {
+        this(id, area, number, code, nameEn, nameKm, "AMBIENT");
     }
 
     public Zone(String id, String area, int number, String nameEn, String nameKm) {
-        this(id, area, number, null, nameEn, nameKm);
+        this(id, area, number, null, nameEn, nameKm, "AMBIENT");
     }
 
     public String getId() { return id; }
@@ -57,4 +65,7 @@ public class Zone {
 
     public String getNameKm() { return nameKm; }
     public void setNameKm(String nameKm) { this.nameKm = nameKm; }
+
+    public String getTempClass() { return tempClass; }
+    public void setTempClass(String tempClass) { this.tempClass = tempClass; }
 }
