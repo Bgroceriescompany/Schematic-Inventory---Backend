@@ -56,13 +56,13 @@ public class StockMovementServiceConcurrencyTest {
         product = new Product("prod-coke", "SKU-COKE-330", "Coca Cola 330ml Can", "Coca Cola KH");
         product.setTemperatureClass("AMBIENT");
 
-        stockRoomLoc = new LocationCode();
+        stockRoomLoc = LocationCode.create();
         stockRoomLoc.setId("loc-sr-rack-1");
         stockRoomLoc.setCode("BG01-SR-R01-01-01");
         stockRoomLoc.setStatus("ACTIVE");
         stockRoomLoc.setTemperatureClass("AMBIENT");
 
-        shelfLoc = new LocationCode();
+        shelfLoc = LocationCode.create();
         shelfLoc.setId("loc-store-shelf-1");
         shelfLoc.setCode("BG01-BEV-A01-L-B01-S01-P01");
         shelfLoc.setStatus("ACTIVE");

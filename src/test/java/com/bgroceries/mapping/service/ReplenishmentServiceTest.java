@@ -56,19 +56,19 @@ public class ReplenishmentServiceTest {
         product = new Product("prod-1", "SKU-BEV-01", "Milk 1L", "Milk 1L KH");
         product.setTemperatureClass("CHILLED");
 
-        shelfLoc = new LocationCode();
+        shelfLoc = LocationCode.create();
         shelfLoc.setId("loc-shelf");
         shelfLoc.setCode("BG01-DAIRY-A01-L-B01-S01-P01");
         shelfLoc.setArea("STORE");
         shelfLoc.setStatus("ACTIVE");
 
-        stockRoomLoc1 = new LocationCode();
+        stockRoomLoc1 = LocationCode.create();
         stockRoomLoc1.setId("loc-sr-1");
         stockRoomLoc1.setCode("BG01-SR-R01-01-01");
         stockRoomLoc1.setArea("STOCK_ROOM");
         stockRoomLoc1.setStatus("ACTIVE");
 
-        stockRoomLoc2 = new LocationCode();
+        stockRoomLoc2 = LocationCode.create();
         stockRoomLoc2.setId("loc-sr-2");
         stockRoomLoc2.setCode("BG01-SR-R02-01-01");
         stockRoomLoc2.setArea("STOCK_ROOM");

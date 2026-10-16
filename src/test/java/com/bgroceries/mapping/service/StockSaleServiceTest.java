@@ -50,14 +50,14 @@ public class StockSaleServiceTest {
         milk.setNameEn("Fresh Whole Milk 1L");
         milk.setTemperatureClass("CHILLED");
 
-        shelfA = new LocationCode();
+        shelfA = LocationCode.create();
         shelfA.setId("loc-shelf-a");
         shelfA.setCode("GRC-01-A");
         shelfA.setCanonicalCode("BG01-GRC-GOND-A-B01-A");
         shelfA.setArea("STORE");
         shelfA.setWalkingSequence(10);
 
-        shelfB = new LocationCode();
+        shelfB = LocationCode.create();
         shelfB.setId("loc-shelf-b");
         shelfB.setCode("GRC-01-B");
         shelfB.setCanonicalCode("BG01-GRC-GOND-A-B01-B");

@@ -229,7 +229,7 @@ public class FixtureService {
                         }
 
                         String locId = "loc-" + UUID.randomUUID().toString().substring(0, 8);
-                        LocationCode loc = new LocationCode();
+                        LocationCode loc = LocationCode.create();
                         loc.setId(locId);
                         loc.setCode(canonical);
                         loc.setFullCode(canonical);

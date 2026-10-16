@@ -47,7 +47,7 @@ public class DashboardMetricsServiceTest {
     void testMetricsCalculation() {
         when(locationCodeRepository.count()).thenReturn(100L);
 
-        LocationCode loc1 = new LocationCode();
+        LocationCode loc1 = LocationCode.create();
         loc1.setId("loc-1");
         StockOnHand s1 = new StockOnHand();
         s1.setLocation(loc1);

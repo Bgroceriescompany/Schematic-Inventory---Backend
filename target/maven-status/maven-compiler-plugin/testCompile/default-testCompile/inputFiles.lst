@@ -7,6 +7,8 @@ D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\test\
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\test\java\com\bgroceries\mapping\service\PlanogramAssignmentServiceTest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\test\java\com\bgroceries\mapping\service\ReceivingPutAwayServiceTest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\test\java\com\bgroceries\mapping\service\ReplenishmentServiceTest.java
+D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\test\java\com\bgroceries\mapping\service\SeparateLocationTablesIntegrationTest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\test\java\com\bgroceries\mapping\service\StockMovementServiceConcurrencyTest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\test\java\com\bgroceries\mapping\service\StockMovementServiceTest.java
 D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\test\java\com\bgroceries\mapping\service\StockSaleServiceTest.java
+D:\1.BGroceries\Store Location Mapping & Refill System\Mapping-Backend\src\test\java\com\bgroceries\mapping\service\WarehouseLocationTest.java

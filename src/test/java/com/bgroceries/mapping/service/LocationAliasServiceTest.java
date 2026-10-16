@@ -41,7 +41,7 @@ class LocationAliasServiceTest {
     @Test
     void testResolveByAlias() {
         LocationAlias alias = new LocationAlias("a-1", "loc-1", "R1-G1-S1", "OLD_APP");
-        LocationCode loc = new LocationCode();
+        LocationCode loc = LocationCode.create();
         loc.setId("loc-1");
         loc.setCode("BG01-SR-R01-A-B01-A");
         loc.setCanonicalCode("BG01-SR-R01-A-B01-A");

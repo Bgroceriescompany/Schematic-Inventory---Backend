@@ -192,7 +192,7 @@ public class ReceivingPutAwayService {
                 .or(() -> locationCodeRepository.findByCodeIgnoreCase(STAGING_LOCATION_CODE))
                 .or(() -> locationCodeRepository.findByCanonicalCodeIgnoreCase("BG01-SR-RCV-A-B01-A"))
                 .orElseGet(() -> {
-                    LocationCode loc = new LocationCode();
+                    LocationCode loc = LocationCode.create();
                     loc.setId(STAGING_LOCATION_ID);
                     loc.setCode(STAGING_LOCATION_CODE);
                     loc.setCanonicalCode("BG01-SR-RCV-A-B01-A");

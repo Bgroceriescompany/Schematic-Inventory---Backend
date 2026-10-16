@@ -92,7 +92,7 @@ class LocationImportServiceTest {
 
     @Test
     void testDryRunRejectsDuplicateInDbWithoutUpserting() {
-        LocationCode existing = new LocationCode();
+        LocationCode existing = LocationCode.create();
         existing.setId("loc-ex");
         existing.setCode("BG01-GRC-G01-A-B01-A");
         existing.setCanonicalCode("BG01-GRC-G01-A-B01-A");

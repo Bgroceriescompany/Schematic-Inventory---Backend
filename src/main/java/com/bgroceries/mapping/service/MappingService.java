@@ -639,12 +639,12 @@ public class MappingService {
         boolean isStockRoom = "STOCK_ROOM".equalsIgnoreCase(area.trim());
 
         if (!isStore && !isStockRoom) {
-            resetAll();
-            return;
+            throw new IllegalArgumentException("Unsupported reset area: " + area);
         }
 
         List<Zone> allZones = zoneRepository.findAll();
         List<Zone> targetZones = allZones.stream().filter(z -> {
+            if ("WAREHOUSE".equalsIgnoreCase(z.getArea())) return false;
             boolean sr = isStockRoomAreaOrCode(z.getArea(), z.getCode());
             return isStore ? !sr : sr;
         }).collect(Collectors.toList());
@@ -661,7 +661,10 @@ public class MappingService {
         List<Block> allBlocks = blockRepository.findAll();
         List<Block> targetBlocks = allBlocks.stream().filter(b -> {
             if (targetFloorIds.contains(b.getFloorId())) return true;
+            // Existing hierarchy determines the area, including Warehouse.
+            if (allFloors.stream().anyMatch(f -> f.getId().equals(b.getFloorId()))) return false;
             String code = b.getCode() != null ? b.getCode() : b.getLocationCode();
+            if (code != null && code.toUpperCase().startsWith("WH-")) return false;
             boolean sr = isStockRoomAreaOrCode(null, code);
             return isStore ? !sr : sr;
         }).collect(Collectors.toList());
@@ -685,6 +688,7 @@ public class MappingService {
         // Delete location codes
         List<LocationCode> allLocs = locationCodeRepository.findAll();
         List<LocationCode> targetLocs = allLocs.stream().filter(l -> {
+            if ("WAREHOUSE".equalsIgnoreCase(l.getArea())) return false;
             boolean sr = isStockRoomAreaOrCode(l.getArea(), l.getCode());
             return isStore ? !sr : sr;
         }).collect(Collectors.toList());
@@ -722,7 +726,7 @@ public class MappingService {
                 String code = b.getCode() != null ? b.getCode() : b.getLocationCode();
                 if (code != null) {
                     boolean sr = isStockRoomAreaOrCode(null, code);
-                    LocationCode loc = new LocationCode(
+                    LocationCode loc = LocationCode.create(
                         "loc-" + b.getId(),
                         code,
                         code,
@@ -840,7 +844,7 @@ public class MappingService {
             Block blk = new Block(bid, floor.getId(), bNum++, code, code, cell, position, catDesc, catEn, catKm, null);
             blocksToSave.add(blk);
 
-            LocationCode loc = new LocationCode(
+            LocationCode loc = LocationCode.create(
                 "loc-" + (code != null ? code.toLowerCase().replaceAll("[^a-z0-9]", "-") : uid()),
                 code,
                 code,
@@ -909,7 +913,7 @@ public class MappingService {
                         Block sb = new Block(sbId, sf.getId(), bNum++, binCode, binCode, "S0" + bin, "P01", def[1], def[1], def[2], null);
                         sBlocks.add(sb);
 
-                        LocationCode stockLoc = new LocationCode(
+                        LocationCode stockLoc = LocationCode.create(
                             "loc-" + sbId,
                             binCode,
                             binCode,
@@ -1059,6 +1063,11 @@ public class MappingService {
         if (loc.getId() == null || loc.getId().isBlank()) {
             loc.setId("loc-" + (loc.getCode() != null ? loc.getCode().toLowerCase().replaceAll("[^a-z0-9]", "-") : uid()));
         }
+        locationCodeRepository.findById(loc.getId()).ifPresent(existing -> {
+            if (!LocationCode.normalizeArea(existing.getArea()).equals(LocationCode.normalizeArea(loc.getArea()))) {
+                throw new IllegalArgumentException("Location ID belongs to " + existing.getArea() + ". Create a new location for another area.");
+            }
+        });
         if (loc.isMainStore()) {
             if (loc.getMainStoreLocationCode() == null || loc.getMainStoreLocationCode().isBlank()) {
                 loc.setMainStoreLocationCode(loc.getCode());
@@ -1080,5 +1089,32 @@ public class MappingService {
     @Transactional
     public void deleteLocationCode(String id) {
         locationCodeRepository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public LocationCode getLocationCodeById(String id, String area) {
+        LocationCode location = getLocationCodeById(id);
+        if (!LocationCode.normalizeArea(area).equals(location.getArea())) {
+            throw new IllegalArgumentException("Location does not belong to " + area);
+        }
+        return location;
+    }
+
+    @Transactional(readOnly = true)
+    public LocationCode getLocationCodeByCode(String code, String area) {
+        LocationCode location = getLocationCodeByCode(code);
+        return location != null && LocationCode.normalizeArea(area).equals(location.getArea()) ? location : null;
+    }
+
+    @Transactional
+    public void deleteLocationCode(String id, String area) {
+        getLocationCodeById(id, area);
+        deleteLocationCode(id);
+    }
+
+    @Transactional
+    public LocationCode saveWarehouseLocationCode(LocationCode location) {
+        location.setArea(LocationCode.AREA_WAREHOUSE);
+        return saveLocationCode(location);
     }
 }

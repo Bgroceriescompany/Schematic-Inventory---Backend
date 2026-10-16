@@ -42,7 +42,7 @@ public class ReceivingPutAwayServiceTest {
 
     @BeforeEach
     void setUp() {
-        stagingLoc = new LocationCode();
+        stagingLoc = LocationCode.create();
         stagingLoc.setId("loc-staging-rcv");
         stagingLoc.setCode("RECEIVING-STAGE");
         stagingLoc.setArea("STOCK_ROOM");
@@ -91,13 +91,13 @@ public class ReceivingPutAwayServiceTest {
         when(productRepository.findById("prod-yogurt")).thenReturn(Optional.of(chilledYogurt));
         when(locationCodeRepository.findById("loc-staging-rcv")).thenReturn(Optional.of(stagingLoc));
 
-        LocationCode chilledLoc1 = new LocationCode();
+        LocationCode chilledLoc1 = LocationCode.create();
         chilledLoc1.setId("loc-chill-1");
         chilledLoc1.setCode("SR-CHILL-01");
         chilledLoc1.setArea("STOCK_ROOM");
         chilledLoc1.setTemperatureClass("CHILLED");
 
-        LocationCode ambientLoc = new LocationCode();
+        LocationCode ambientLoc = LocationCode.create();
         ambientLoc.setId("loc-amb-1");
         ambientLoc.setCode("SR-AMB-01");
         ambientLoc.setArea("STOCK_ROOM");

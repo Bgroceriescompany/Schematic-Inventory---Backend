@@ -54,19 +54,19 @@ public class StockMovementServiceTest {
         frozenProduct = new Product("prod-2", "SKU-002", "Frozen Shrimp 500g", "Frozen Shrimp KH");
         frozenProduct.setTemperatureClass("FROZEN");
 
-        storeLoc = new LocationCode();
+        storeLoc = LocationCode.create();
         storeLoc.setId("loc-store-1");
         storeLoc.setCode("BG01-BEV-A01-L-B01-S01-P01");
         storeLoc.setStatus("ACTIVE");
         storeLoc.setTemperatureClass("AMBIENT");
 
-        stockRoomLoc = new LocationCode();
+        stockRoomLoc = LocationCode.create();
         stockRoomLoc.setId("loc-sr-1");
         stockRoomLoc.setCode("BG01-SR-R01-01-01");
         stockRoomLoc.setStatus("ACTIVE");
         stockRoomLoc.setTemperatureClass("AMBIENT");
 
-        inactiveLoc = new LocationCode();
+        inactiveLoc = LocationCode.create();
         inactiveLoc.setId("loc-inact-1");
         inactiveLoc.setCode("BG01-DAMAGED-ZONE");
         inactiveLoc.setStatus("INACTIVE");

@@ -229,7 +229,7 @@ public class LocationImportService {
             String area = "STOCK_ROOM".equalsIgnoreCase(row.getArea()) ? "STOCK_ROOM" : "STORE";
             String locType = "STOCK_ROOM".equalsIgnoreCase(area) ? "STOCK_ROOM" : "MAIN_STORE";
 
-            LocationCode loc = new LocationCode();
+            LocationCode loc = LocationCode.create();
             loc.setId(locId);
             loc.setCode(row.getCanonicalCode());
             loc.setFullCode(row.getCanonicalCode());

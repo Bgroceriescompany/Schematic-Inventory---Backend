@@ -71,7 +71,7 @@ public class MainStoreLocationCodeDto {
     }
 
     public LocationCode toEntity() {
-        LocationCode loc = new LocationCode();
+        LocationCode loc = LocationCode.create();
         loc.setId(this.id);
         loc.setCode(this.code != null ? this.code : this.mainStoreLocationCode);
         loc.setFullCode(this.fullCode != null ? this.fullCode : this.code);

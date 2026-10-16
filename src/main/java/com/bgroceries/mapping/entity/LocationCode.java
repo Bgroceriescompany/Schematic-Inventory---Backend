@@ -3,14 +3,17 @@ package com.bgroceries.mapping.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "location_codes", indexes = {
-    @Index(name = "idx_loc_code", columnList = "code"),
-    @Index(name = "idx_loc_full_code", columnList = "full_code"),
-    @Index(name = "idx_loc_barcode", columnList = "barcode"),
-    @Index(name = "idx_loc_zone", columnList = "zone"),
-    @Index(name = "idx_loc_area", columnList = "area")
+@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
+@com.fasterxml.jackson.annotation.JsonTypeInfo(
+    use = com.fasterxml.jackson.annotation.JsonTypeInfo.Id.NAME,
+    include = com.fasterxml.jackson.annotation.JsonTypeInfo.As.EXISTING_PROPERTY,
+    property = "area", visible = true, defaultImpl = MainStoreLocationCode.class)
+@com.fasterxml.jackson.annotation.JsonSubTypes({
+    @com.fasterxml.jackson.annotation.JsonSubTypes.Type(value = MainStoreLocationCode.class, name = "STORE"),
+    @com.fasterxml.jackson.annotation.JsonSubTypes.Type(value = StockRoomLocationCode.class, name = "STOCK_ROOM"),
+    @com.fasterxml.jackson.annotation.JsonSubTypes.Type(value = WarehouseLocationCode.class, name = "WAREHOUSE")
 })
-public class LocationCode {
+public abstract class LocationCode {
 
     @Id
     @Column(length = 64)
@@ -76,6 +79,9 @@ public class LocationCode {
     @Column(name = "remark", length = 255)
     private String remark;
 
+    public static final String AREA_WAREHOUSE = "WAREHOUSE";
+    public static final String TYPE_WAREHOUSE = "WAREHOUSE";
+
     public static final String AREA_MAIN_STORE = "STORE";
     public static final String AREA_STOCK_ROOM = "STOCK_ROOM";
 
@@ -103,6 +109,24 @@ public class LocationCode {
     @Column(name = "linked_stock_room", columnDefinition = "TEXT")
     private String linkedStockRoom;
 
+    @Column(name = "linked_warehouse", columnDefinition = "TEXT")
+    private String linkedWarehouse;
+
+    public String getLinkedWarehouse() { return linkedWarehouse; }
+    public void setLinkedWarehouse(String linkedWarehouse) { this.linkedWarehouse = linkedWarehouse; }
+
+    @Transient
+    public java.util.List<String> getLinkedWarehouseLocations() {
+        if (linkedWarehouse == null || linkedWarehouse.isBlank()) return java.util.Collections.emptyList();
+        return java.util.Arrays.stream(linkedWarehouse.split(","))
+                .map(String::trim).filter(code -> !code.isEmpty()).distinct().toList();
+    }
+    public void setLinkedWarehouseLocations(java.util.List<String> locations) {
+        this.linkedWarehouse = locations == null ? "" : locations.stream()
+                .filter(java.util.Objects::nonNull).map(String::trim)
+                .filter(code -> !code.isEmpty()).distinct().collect(java.util.stream.Collectors.joining(", "));
+    }
+
     @Column(name = "main_store_location_code", columnDefinition = "TEXT")
     private String mainStoreLocationCode;
 
@@ -127,40 +151,78 @@ public class LocationCode {
     @Column(name = "walking_sequence")
     private Integer walkingSequence = 0;
 
-    public LocationCode() {}
+    protected LocationCode() {}
 
-    public LocationCode(String id, String code, String fullCode, String store, String storeName,
+    public static LocationCode create() { return create(AREA_MAIN_STORE); }
+
+    public static LocationCode create(String area) {
+        String normalized = normalizeArea(area);
+        if (AREA_WAREHOUSE.equals(normalized)) return new WarehouseLocationCode();
+        if (AREA_STOCK_ROOM.equals(normalized)) return new StockRoomLocationCode();
+        return new MainStoreLocationCode();
+    }
+
+    public static String normalizeArea(String area) {
+        String value = area == null ? "" : area.trim().toUpperCase(java.util.Locale.ROOT);
+        return switch (value) {
+            case "WAREHOUSE" -> AREA_WAREHOUSE;
+            case "STOCK_ROOM", "STOCK ROOM", "STOCKROOM" -> AREA_STOCK_ROOM;
+            default -> AREA_MAIN_STORE;
+        };
+    }
+
+    /** Route all create/update/import paths to the correct physical table. */
+    public static LocationCode forStorage(LocationCode source) {
+        LocationCode target = create(source.getArea());
+        // Copy stored fields directly: alias getters/setters may replace codes or links.
+        try {
+            for (java.lang.reflect.Field field : LocationCode.class.getDeclaredFields()) {
+                if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    field.set(target, field.get(source));
+                }
+            }
+        } catch (IllegalAccessException ex) {
+            throw new IllegalStateException("Cannot copy location data", ex);
+        }
+        target.setArea(normalizeArea(source.getArea()));
+        if (AREA_STOCK_ROOM.equals(target.getArea()) && "STAGING".equals(source.locationType)) target.locationType = "STAGING";
+        return target;
+    }
+
+    public static LocationCode create(String id, String code, String fullCode, String store, String storeName,
                         String zone, String zoneName, String zoneNameKm,
                         String aisle, String round, String side,
                         String bay, String block, String shelf, String cell,
                         String position, String categoryDesc, String categoryEn, String categoryKm,
                         String barcode, String remark, String area, String status,
                         String blockId, String productId) {
-        this.id = id;
-        this.code = code != null ? code : fullCode;
-        this.fullCode = fullCode != null ? fullCode : code;
-        this.store = store != null ? store : "BG01";
-        this.storeName = storeName;
-        this.zone = zone;
-        this.zoneName = zoneName;
-        this.zoneNameKm = zoneNameKm;
-        this.aisle = aisle != null ? aisle : round;
-        this.round = round != null ? round : aisle;
-        this.side = side;
-        this.bay = bay != null ? bay : block;
-        this.block = block != null ? block : bay;
-        this.shelf = shelf != null ? shelf : cell;
-        this.cell = cell != null ? cell : shelf;
-        this.position = position;
-        this.categoryDesc = categoryDesc;
-        this.categoryEn = categoryEn;
-        this.categoryKm = categoryKm;
-        this.barcode = barcode != null ? barcode : this.code;
-        this.remark = remark;
-        this.area = area != null ? area : "STORE";
-        this.status = status != null ? status : "ACTIVE";
-        this.blockId = blockId;
-        this.productId = productId;
+        LocationCode loc = create(area);
+        loc.id = id;
+        loc.code = code != null ? code : fullCode;
+        loc.fullCode = fullCode != null ? fullCode : code;
+        loc.store = store != null ? store : "BG01";
+        loc.storeName = storeName;
+        loc.zone = zone;
+        loc.zoneName = zoneName;
+        loc.zoneNameKm = zoneNameKm;
+        loc.aisle = aisle != null ? aisle : round;
+        loc.round = round != null ? round : aisle;
+        loc.side = side;
+        loc.bay = bay != null ? bay : block;
+        loc.block = block != null ? block : bay;
+        loc.shelf = shelf != null ? shelf : cell;
+        loc.cell = cell != null ? cell : shelf;
+        loc.position = position;
+        loc.categoryDesc = categoryDesc;
+        loc.categoryEn = categoryEn;
+        loc.categoryKm = categoryKm;
+        loc.barcode = barcode != null ? barcode : loc.code;
+        loc.remark = remark;
+        loc.setArea(area);
+        loc.status = status != null ? status : "ACTIVE";
+        loc.blockId = blockId;
+        loc.productId = productId;
+        return loc;
     }
 
     public String getTemperatureClass() { return temperatureClass != null ? temperatureClass : "AMBIENT"; }
@@ -260,9 +322,12 @@ public class LocationCode {
             if (u.equals("MAIN_STORE") || u.equals("MAIN STORE") || u.equals("STORE") || u.equals("FLOOR")) {
                 this.area = AREA_MAIN_STORE;
                 this.locationType = TYPE_MAIN_STORE;
-            } else if (u.equals("STOCK_ROOM") || u.equals("STOCK ROOM") || u.equals("STOCKROOM") || u.equals("WAREHOUSE")) {
+            } else if (u.equals("STOCK_ROOM") || u.equals("STOCK ROOM") || u.equals("STOCKROOM")) {
                 this.area = AREA_STOCK_ROOM;
                 this.locationType = TYPE_STOCK_ROOM;
+            } else if (u.equals("WAREHOUSE")) {
+                this.area = AREA_WAREHOUSE;
+                this.locationType = TYPE_WAREHOUSE;
             } else {
                 this.area = u;
                 this.locationType = isStockRoom() ? TYPE_STOCK_ROOM : TYPE_MAIN_STORE;
@@ -277,14 +342,16 @@ public class LocationCode {
         if (locationType != null && !locationType.isBlank()) {
             return locationType;
         }
-        return isStockRoom() ? TYPE_STOCK_ROOM : TYPE_MAIN_STORE;
+        return AREA_WAREHOUSE.equalsIgnoreCase(area) ? TYPE_WAREHOUSE : isStockRoom() ? TYPE_STOCK_ROOM : TYPE_MAIN_STORE;
     }
 
     public void setLocationType(String locationType) {
         this.locationType = locationType;
         if (locationType != null) {
             String u = locationType.trim().toUpperCase();
-            if (u.contains("STOCK") || u.contains("WAREHOUSE")) {
+            if (u.equals("WAREHOUSE")) {
+                this.area = AREA_WAREHOUSE;
+            } else if (u.contains("STOCK")) {
                 this.area = AREA_STOCK_ROOM;
             } else if (u.contains("STORE") || u.contains("MAIN")) {
                 this.area = AREA_MAIN_STORE;
@@ -293,20 +360,11 @@ public class LocationCode {
     }
 
     public boolean isMainStore() {
-        if (TYPE_STOCK_ROOM.equalsIgnoreCase(locationType) || "STOCK_ROOM".equalsIgnoreCase(area) || "WAREHOUSE".equalsIgnoreCase(area)) {
-            return false;
-        }
-        if (code != null) {
-            String u = code.trim().toUpperCase();
-            if (u.startsWith("SR-") || u.matches("^R\\d+[-_].*") || u.matches("^R\\d+$")) {
-                return false;
-            }
-        }
-        return true;
+        return AREA_MAIN_STORE.equals(normalizeArea(area));
     }
 
     public boolean isStockRoom() {
-        return !isMainStore();
+        return AREA_STOCK_ROOM.equals(normalizeArea(area));
     }
 
     public String getStatus() { return status; }

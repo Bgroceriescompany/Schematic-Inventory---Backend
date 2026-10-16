@@ -48,7 +48,7 @@ public class CycleCountServiceTest {
 
     @BeforeEach
     void setUp() {
-        loc = new LocationCode();
+        loc = LocationCode.create();
         loc.setId("loc-1");
         loc.setCode("GRC-01-A");
         loc.setZone("GRC");

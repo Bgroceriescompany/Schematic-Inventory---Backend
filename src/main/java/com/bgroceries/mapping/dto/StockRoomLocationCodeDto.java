@@ -32,6 +32,17 @@ public class StockRoomLocationCodeDto {
     private String blockId;
     private String productId;
     private String linkedStoreLocation;
+    private String linkedWarehouse;
+
+    public String getLinkedWarehouse() { return linkedWarehouse; }
+    public void setLinkedWarehouse(String linkedWarehouse) { this.linkedWarehouse = linkedWarehouse; }
+    public java.util.List<String> getLinkedWarehouseLocations() {
+        return linkedWarehouse == null || linkedWarehouse.isBlank() ? java.util.Collections.emptyList()
+                : java.util.Arrays.stream(linkedWarehouse.split(",")).map(String::trim).filter(code -> !code.isBlank()).distinct().toList();
+    }
+    public void setLinkedWarehouseLocations(java.util.List<String> locations) {
+        linkedWarehouse = locations == null ? "" : String.join(", ", locations);
+    }
 
     public StockRoomLocationCodeDto() {}
 
@@ -67,11 +78,12 @@ public class StockRoomLocationCodeDto {
         dto.setBlockId(loc.getBlockId());
         dto.setProductId(loc.getProductId());
         dto.setLinkedStoreLocation(loc.getMainStoreLocationCode());
+        dto.setLinkedWarehouse(loc.getLinkedWarehouse());
         return dto;
     }
 
     public LocationCode toEntity() {
-        LocationCode loc = new LocationCode();
+        LocationCode loc = LocationCode.create("STOCK_ROOM");
         loc.setId(this.id);
         loc.setCode(this.code != null ? this.code : this.stockRoomLocationCode);
         loc.setFullCode(this.fullCode != null ? this.fullCode : this.code);
@@ -101,6 +113,7 @@ public class StockRoomLocationCodeDto {
         loc.setBlockId(this.blockId);
         loc.setProductId(this.productId);
         loc.setLinkedStoreLocation(this.mainStoreLocationCode != null ? this.mainStoreLocationCode : this.linkedStoreLocation);
+        loc.setLinkedWarehouse(this.linkedWarehouse);
         return loc;
     }
 

@@ -54,7 +54,7 @@ public class PlanogramAssignmentServiceTest {
         prod1 = new Product("p1", "SKU-001", "Coca Cola 330ml", "Coca Cola KH");
         prod2 = new Product("p2", "SKU-002", "Pepsi 330ml", "Pepsi KH");
 
-        storeLoc1 = new LocationCode();
+        storeLoc1 = LocationCode.create();
         storeLoc1.setId("loc1");
         storeLoc1.setCode("BG01-BEV-A01-L-B01-S01-P01");
         storeLoc1.setArea("STORE");
@@ -65,7 +65,7 @@ public class PlanogramAssignmentServiceTest {
         storeLoc1.setPosition("P01");
         storeLoc1.setStatus("ACTIVE");
 
-        storeLoc2 = new LocationCode();
+        storeLoc2 = LocationCode.create();
         storeLoc2.setId("loc2");
         storeLoc2.setCode("BG01-BEV-A01-L-B01-S02-P01");
         storeLoc2.setArea("STORE");
@@ -76,7 +76,7 @@ public class PlanogramAssignmentServiceTest {
         storeLoc2.setPosition("P01");
         storeLoc2.setStatus("ACTIVE");
 
-        stockRoomLoc = new LocationCode();
+        stockRoomLoc = LocationCode.create();
         stockRoomLoc.setId("sr1");
         stockRoomLoc.setCode("BG01-SR-R01-01-01");
         stockRoomLoc.setArea("STOCK_ROOM");

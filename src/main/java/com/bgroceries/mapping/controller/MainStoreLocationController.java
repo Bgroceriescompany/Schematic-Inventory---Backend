@@ -31,7 +31,7 @@ public class MainStoreLocationController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<MainStoreLocationCodeDto>> getMainStoreLocationById(@PathVariable String id) {
         try {
-            LocationCode loc = mappingService.getLocationCodeById(id);
+            LocationCode loc = mappingService.getLocationCodeById(id, "STORE");
             return ResponseEntity.ok(ApiResponse.ok(MainStoreLocationCodeDto.fromEntity(loc)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
@@ -40,7 +40,7 @@ public class MainStoreLocationController {
 
     @GetMapping("/by-code/{code}")
     public ResponseEntity<ApiResponse<MainStoreLocationCodeDto>> getMainStoreLocationByCode(@PathVariable String code) {
-        LocationCode loc = mappingService.getLocationCodeByCode(code);
+        LocationCode loc = mappingService.getLocationCodeByCode(code, "STORE");
         if (loc == null) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Main Store location code not found: " + code));
         }
@@ -84,7 +84,7 @@ public class MainStoreLocationController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteMainStoreLocation(@PathVariable String id) {
         try {
-            mappingService.deleteLocationCode(id);
+            mappingService.deleteLocationCode(id, "STORE");
             return ResponseEntity.ok(ApiResponse.ok("Main Store location code deleted successfully", null));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Failed to delete Main Store location code: " + e.getMessage()));

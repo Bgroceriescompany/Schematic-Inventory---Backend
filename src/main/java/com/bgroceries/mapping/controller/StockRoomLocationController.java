@@ -31,7 +31,7 @@ public class StockRoomLocationController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<StockRoomLocationCodeDto>> getStockRoomLocationById(@PathVariable String id) {
         try {
-            LocationCode loc = mappingService.getLocationCodeById(id);
+            LocationCode loc = mappingService.getLocationCodeById(id, "STOCK_ROOM");
             return ResponseEntity.ok(ApiResponse.ok(StockRoomLocationCodeDto.fromEntity(loc)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
@@ -40,7 +40,7 @@ public class StockRoomLocationController {
 
     @GetMapping("/by-code/{code}")
     public ResponseEntity<ApiResponse<StockRoomLocationCodeDto>> getStockRoomLocationByCode(@PathVariable String code) {
-        LocationCode loc = mappingService.getLocationCodeByCode(code);
+        LocationCode loc = mappingService.getLocationCodeByCode(code, "STOCK_ROOM");
         if (loc == null) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Stock Room location code not found: " + code));
         }
@@ -84,7 +84,7 @@ public class StockRoomLocationController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteStockRoomLocation(@PathVariable String id) {
         try {
-            mappingService.deleteLocationCode(id);
+            mappingService.deleteLocationCode(id, "STOCK_ROOM");
             return ResponseEntity.ok(ApiResponse.ok("Stock Room location code deleted successfully", null));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Failed to delete Stock Room location code: " + e.getMessage()));

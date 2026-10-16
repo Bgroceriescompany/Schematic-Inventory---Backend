@@ -46,7 +46,7 @@ public class ExpiryReportServiceTest {
         prodB.setNameEn("Fuji Apples");
         prodB.setTemperatureClass("CHILLED");
 
-        loc = new LocationCode();
+        loc = LocationCode.create();
         loc.setId("loc-1");
         loc.setCode("CHILL-01-A");
         loc.setArea("STORE");

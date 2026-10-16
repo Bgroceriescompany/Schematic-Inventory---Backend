@@ -10,7 +10,13 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface LocationCodeRepository extends JpaRepository<LocationCode, String> {
+public interface LocationCodeRepository extends JpaRepository<LocationCode, String>, LocationCodeWriter {
+
+    @Override
+    <S extends LocationCode> S save(S location);
+
+    @Override
+    <S extends LocationCode> List<S> saveAll(Iterable<S> locations);
 
     Optional<LocationCode> findByCode(String code);
     Optional<LocationCode> findByCodeIgnoreCase(String code);
@@ -38,10 +44,10 @@ public interface LocationCodeRepository extends JpaRepository<LocationCode, Stri
 
     List<LocationCode> findByStockRoomLocationCode(String stockRoomLocationCode);
 
-    @Query("SELECT l FROM LocationCode l WHERE UPPER(COALESCE(l.area, 'STORE')) = 'STORE' OR UPPER(l.locationType) = 'MAIN_STORE' ORDER BY l.code ASC")
+    @Query("SELECT l FROM LocationCode l WHERE TYPE(l) = MainStoreLocationCode ORDER BY l.code ASC")
     List<LocationCode> findMainStoreLocations();
 
-    @Query("SELECT l FROM LocationCode l WHERE UPPER(l.area) = 'STOCK_ROOM' OR UPPER(l.area) = 'WAREHOUSE' OR UPPER(l.locationType) = 'STOCK_ROOM' OR UPPER(l.code) LIKE 'SR-%' OR UPPER(l.code) LIKE 'R%-%' ORDER BY l.code ASC")
+    @Query("SELECT l FROM LocationCode l WHERE TYPE(l) = StockRoomLocationCode ORDER BY l.code ASC")
     List<LocationCode> findStockRoomLocations();
 
     @Query("SELECT l FROM LocationCode l WHERE " +
@@ -56,7 +62,7 @@ public interface LocationCodeRepository extends JpaRepository<LocationCode, Stri
            "LOWER(l.barcode) LIKE LOWER(CONCAT('%', :kw, '%'))")
     List<LocationCode> search(@Param("kw") String kw);
 
-    @Query("SELECT l FROM LocationCode l WHERE (UPPER(COALESCE(l.area, 'STORE')) = 'STORE' OR UPPER(l.locationType) = 'MAIN_STORE') AND (" +
+    @Query("SELECT l FROM LocationCode l WHERE TYPE(l) = MainStoreLocationCode AND (" +
            "LOWER(l.code) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
            "LOWER(l.fullCode) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
            "LOWER(l.categoryDesc) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
@@ -66,7 +72,7 @@ public interface LocationCodeRepository extends JpaRepository<LocationCode, Stri
            "LOWER(l.barcode) LIKE LOWER(CONCAT('%', :kw, '%'))) ORDER BY l.code ASC")
     List<LocationCode> searchMainStoreLocations(@Param("kw") String kw);
 
-    @Query("SELECT l FROM LocationCode l WHERE (UPPER(l.area) = 'STOCK_ROOM' OR UPPER(l.area) = 'WAREHOUSE' OR UPPER(l.locationType) = 'STOCK_ROOM' OR UPPER(l.code) LIKE 'SR-%' OR UPPER(l.code) LIKE 'R%-%') AND (" +
+    @Query("SELECT l FROM LocationCode l WHERE TYPE(l) = StockRoomLocationCode AND (" +
            "LOWER(l.code) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
            "LOWER(l.fullCode) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
            "LOWER(l.categoryDesc) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
