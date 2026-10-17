@@ -69,6 +69,17 @@ public class StockController {
      * POST /api/stock/transfer
      * Move stock between locations (or replenish shelf).
      */
+    @PostMapping("/transfer/batch")
+    public ResponseEntity<ApiResponse<java.util.List<StockMovementDto>>> transferBatch(
+            @RequestBody java.util.List<TransferStockRequest> requests) {
+        try {
+            var result = stockMovementService.transferBatch(requests).stream().map(StockMovementDto::fromEntity).toList();
+            return ResponseEntity.ok(ApiResponse.ok("All products transferred successfully", result));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
     @PostMapping("/transfer")
     public ResponseEntity<ApiResponse<StockMovementDto>> transfer(@Valid @RequestBody TransferStockRequest req) {
         try {

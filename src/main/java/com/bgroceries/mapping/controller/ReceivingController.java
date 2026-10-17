@@ -43,6 +43,15 @@ public class ReceivingController {
         return ResponseEntity.ok(ApiResponse.ok(receivingPutAwayService.getStagingInventory()));
     }
 
+    @PostMapping("/staging/batch")
+    public ResponseEntity<ApiResponse<List<StockMovementDto>>> receiveBatch(@RequestBody List<ReceiveStagingRequest> requests) {
+        try {
+            return ResponseEntity.ok(ApiResponse.ok(receivingPutAwayService.receiveBatchIntoStaging(requests)));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
     /**
      * GET /api/receiving/put-away-suggestions?productId=...&batchNo=...
      */

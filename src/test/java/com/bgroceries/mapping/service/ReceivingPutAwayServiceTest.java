@@ -45,14 +45,14 @@ public class ReceivingPutAwayServiceTest {
         stagingLoc = LocationCode.create();
         stagingLoc.setId("loc-staging-rcv");
         stagingLoc.setCode("RECEIVING-STAGE");
-        stagingLoc.setArea("STOCK_ROOM");
+        stagingLoc.setArea("WAREHOUSE");
 
         chilledYogurt = new Product();
         chilledYogurt.setId("prod-yogurt");
         chilledYogurt.setSku("YOG-01");
         chilledYogurt.setNameEn("Greek Yogurt 500g");
         chilledYogurt.setTemperatureClass("CHILLED");
-        chilledYogurt.setStockRoomLocationCode("SR-CHILL-01");
+        chilledYogurt.setStockRoomLocationCode("WH-CHILL-01");
     }
 
     @Test
@@ -93,17 +93,17 @@ public class ReceivingPutAwayServiceTest {
 
         LocationCode chilledLoc1 = LocationCode.create();
         chilledLoc1.setId("loc-chill-1");
-        chilledLoc1.setCode("SR-CHILL-01");
-        chilledLoc1.setArea("STOCK_ROOM");
+        chilledLoc1.setCode("WH-CHILL-01");
+        chilledLoc1.setArea("WAREHOUSE");
         chilledLoc1.setTemperatureClass("CHILLED");
 
         LocationCode ambientLoc = LocationCode.create();
         ambientLoc.setId("loc-amb-1");
-        ambientLoc.setCode("SR-AMB-01");
-        ambientLoc.setArea("STOCK_ROOM");
+        ambientLoc.setCode("WH-AMB-01");
+        ambientLoc.setArea("WAREHOUSE");
         ambientLoc.setTemperatureClass("AMBIENT");
 
-        when(locationCodeRepository.findStockRoomLocations()).thenReturn(Arrays.asList(chilledLoc1, ambientLoc));
+        when(locationCodeRepository.findByAreaOrderByCodeAsc("WAREHOUSE")).thenReturn(Arrays.asList(chilledLoc1, ambientLoc));
         when(stockOnHandRepository.findByLocationIds(anyList())).thenReturn(Collections.emptyList());
 
         PutAwaySuggestionDto dto = receivingPutAwayService.getPutAwaySuggestions("prod-yogurt", "BATCH-YOG-2026");
@@ -112,7 +112,7 @@ public class ReceivingPutAwayServiceTest {
         assertEquals("CHILLED", dto.getTemperatureClass());
         // Only chilled location should be suggested, not ambient
         assertEquals(1, dto.getSuggestions().size());
-        assertEquals("SR-CHILL-01", dto.getSuggestions().get(0).getCode());
-        assertTrue(dto.getSuggestions().get(0).isLinked());
+        assertEquals("WH-CHILL-01", dto.getSuggestions().get(0).getCode());
+        assertFalse(dto.getSuggestions().get(0).isLinked());
     }
 }

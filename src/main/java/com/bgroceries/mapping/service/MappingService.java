@@ -463,7 +463,7 @@ public class MappingService {
             }
             p = new Product(uid(), sku, nameEn, nameKm);
         } else {
-            p = productRepository.findById(req.getId())
+            p = productRepository.findForUpdateById(req.getId())
                     .orElseThrow(() -> new IllegalArgumentException("Product not found"));
             if (productRepository.existsBySkuAndIdNot(sku, req.getId())) {
                 throw new IllegalArgumentException("This SKU already exists: " + sku);
@@ -478,7 +478,8 @@ public class MappingService {
         if (req.getBarcode() != null) p.setBarcode(req.getBarcode());
         if (req.getPrice() != null) p.setPrice(req.getPrice());
         if (req.getUnit() != null) p.setUnit(req.getUnit());
-        if (req.getStockQty() != null) p.setStockQty(req.getStockQty());
+        // Catalog edits must never overwrite the stock ledger (including stale form values).
+        if (req.getId() == null || req.getId().isEmpty()) p.setStockQty(0);
         if (req.getImage() != null) p.setImage(req.getImage());
         if (req.getStatus() != null) p.setStatus(req.getStatus());
         if (req.getMainStoreLocationCode() != null) p.setMainStoreLocationCode(req.getMainStoreLocationCode());
@@ -489,9 +490,26 @@ public class MappingService {
 
     @Transactional
     public void deleteProduct(String id) {
-        if (blockRepository.existsByProductId(id) || slotMappingRepository.existsByProductId(id)) {
-            throw new IllegalArgumentException("Product is assigned to a block or mapping. Remove it from blocks first.");
+        if (!productRepository.existsById(id)) {
+            return;
         }
+
+        // 1. Unassign from blocks in planogram
+        List<Block> blocks = blockRepository.findByProductId(id);
+        if (blocks != null && !blocks.isEmpty()) {
+            for (Block b : blocks) {
+                b.setProductId(null);
+                blockRepository.save(b);
+            }
+        }
+
+        // 2. Remove slot mappings for this product
+        List<SlotMapping> mappings = slotMappingRepository.findByProductId(id);
+        if (mappings != null && !mappings.isEmpty()) {
+            slotMappingRepository.deleteAll(mappings);
+        }
+
+        // 3. Delete product entity (DB foreign key CASCADE cleans up stock_on_hand, stock_movement, count_line)
         productRepository.deleteById(id);
     }
 

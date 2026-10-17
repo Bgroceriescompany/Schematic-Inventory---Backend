@@ -60,6 +60,22 @@ public class ReceivingPutAwayService {
     /**
      * Get all active inventory currently waiting in the staging area.
      */
+    @Transactional
+    public List<StockMovementDto> receiveBatchIntoStaging(List<ReceiveStagingRequest> requests) {
+        if (requests == null || requests.isEmpty()) throw new IllegalArgumentException("Add at least one product");
+        Set<String> products = new HashSet<>();
+        for (ReceiveStagingRequest request : requests) {
+            if (request == null || request.getProductId() == null || !products.add(request.getProductId())
+                    || request.getQty() == null || request.getQty() <= 0
+                    || request.getRefDoc() == null || request.getRefDoc().isBlank()) {
+                throw new IllegalArgumentException("Each receipt line needs a unique product, positive quantity and reference");
+            }
+        }
+        // Stable order prevents opposite multi-product receipts from acquiring locks in a different order.
+        return requests.stream().sorted(Comparator.comparing(ReceiveStagingRequest::getProductId))
+                .map(this::receiveIntoStaging).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<StockOnHandDto> getStagingInventory() {
         Optional<LocationCode> stagingLocOpt = locationCodeRepository.findById(STAGING_LOCATION_ID)
@@ -111,11 +127,11 @@ public class ReceivingPutAwayService {
         dto.setTemperatureClass(product.getTemperatureClass());
 
         // Find candidate stock-room locations
-        List<LocationCode> stockRoomLocations = locationCodeRepository.findStockRoomLocations();
+        List<LocationCode> stockRoomLocations = locationCodeRepository.findByAreaOrderByCodeAsc("WAREHOUSE");
         String prodTemp = product.getTemperatureClass() != null ? product.getTemperatureClass().toUpperCase() : "AMBIENT";
 
         // Query linked stock room if any
-        String linkedStockCode = product.getStockRoomLocationCode();
+        String linkedStockCode = null; // Receiving must first be put away into a warehouse.
 
         // BATCH QUERY: fetch all stocks for all stockRoomLocations in ONE single query (no N+1!)
         List<String> stockRoomIds = stockRoomLocations.stream().map(LocationCode::getId).collect(Collectors.toList());

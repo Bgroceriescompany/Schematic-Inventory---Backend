@@ -15,6 +15,8 @@ public class AdjustStockRequest {
     @Min(value = 0, message = "New quantity cannot be negative")
     private Integer newQty;
 
+    private Integer countedQty;
+
     private String batchNo;
     private String refDoc;
     private String reason;
@@ -28,8 +30,18 @@ public class AdjustStockRequest {
     public String getLocationId() { return locationId; }
     public void setLocationId(String locationId) { this.locationId = locationId; }
 
-    public Integer getNewQty() { return newQty; }
+    public Integer getNewQty() {
+        return newQty != null ? newQty : countedQty;
+    }
     public void setNewQty(Integer newQty) { this.newQty = newQty; }
+
+    public Integer getCountedQty() { return countedQty != null ? countedQty : newQty; }
+    public void setCountedQty(Integer countedQty) {
+        this.countedQty = countedQty;
+        if (this.newQty == null) {
+            this.newQty = countedQty;
+        }
+    }
 
     public String getBatchNo() { return batchNo; }
     public void setBatchNo(String batchNo) { this.batchNo = batchNo; }

@@ -48,6 +48,10 @@ public interface StockOnHandRepository extends JpaRepository<StockOnHand, String
             @Param("batchNo") String batchNo
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM StockOnHand s WHERE s.product.id = :productId AND s.location.id = :locationId ORDER BY s.expiryDate ASC, s.id ASC")
+    List<StockOnHand> findForUpdateByProductAndLocation(@Param("productId") String productId, @Param("locationId") String locationId);
+
     @Query("SELECT s FROM StockOnHand s WHERE s.product.id = :productId AND s.location.id = :locationId")
     List<StockOnHand> findByProductAndLocation(@Param("productId") String productId, @Param("locationId") String locationId);
 

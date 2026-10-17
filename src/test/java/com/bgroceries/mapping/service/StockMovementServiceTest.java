@@ -48,6 +48,7 @@ public class StockMovementServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(productRepository.findForUpdateById(anyString())).thenAnswer(i -> productRepository.findById(i.getArgument(0)));
         ambientProduct = new Product("prod-1", "SKU-001", "Coca Cola Can", "Coca Cola KH");
         ambientProduct.setTemperatureClass("AMBIENT");
 
@@ -60,7 +61,7 @@ public class StockMovementServiceTest {
         storeLoc.setStatus("ACTIVE");
         storeLoc.setTemperatureClass("AMBIENT");
 
-        stockRoomLoc = LocationCode.create();
+        stockRoomLoc = LocationCode.create("STOCK_ROOM");
         stockRoomLoc.setId("loc-sr-1");
         stockRoomLoc.setCode("BG01-SR-R01-01-01");
         stockRoomLoc.setStatus("ACTIVE");
@@ -77,7 +78,7 @@ public class StockMovementServiceTest {
     void testReceivePositiveStock() {
         when(productRepository.findById("prod-1")).thenReturn(Optional.of(ambientProduct));
         when(locationCodeRepository.findById("loc-sr-1")).thenReturn(Optional.of(stockRoomLoc));
-        when(stockOnHandRepository.findByProductAndLocationAndBatch("prod-1", "loc-sr-1", null))
+        when(stockOnHandRepository.findForUpdateByProductAndLocationAndBatch("prod-1", "loc-sr-1", null))
                 .thenReturn(Optional.empty());
 
         when(stockOnHandRepository.save(any(StockOnHand.class))).thenAnswer(i -> i.getArgument(0));
@@ -105,8 +106,8 @@ public class StockMovementServiceTest {
         when(locationCodeRepository.findById("loc-store-1")).thenReturn(Optional.of(storeLoc));
 
         StockOnHand sourceSoh = new StockOnHand("soh-1", ambientProduct, stockRoomLoc, null, null, 5);
-        when(stockOnHandRepository.findByProductAndLocationAndBatch("prod-1", "loc-sr-1", null))
-                .thenReturn(Optional.of(sourceSoh));
+        when(stockOnHandRepository.findForUpdateByProductAndLocation("prod-1", "loc-sr-1"))
+                .thenReturn(java.util.List.of(sourceSoh));
 
         TransferStockRequest req = new TransferStockRequest();
         req.setProductId("prod-1");
@@ -161,7 +162,7 @@ public class StockMovementServiceTest {
         when(locationCodeRepository.findById("loc-store-1")).thenReturn(Optional.of(storeLoc));
 
         StockOnHand existing = new StockOnHand("soh-store", ambientProduct, storeLoc, null, null, 15);
-        when(stockOnHandRepository.findByProductAndLocationAndBatch("prod-1", "loc-store-1", null))
+        when(stockOnHandRepository.findForUpdateByProductAndLocationAndBatch("prod-1", "loc-store-1", null))
                 .thenReturn(Optional.of(existing));
         when(stockMovementRepository.save(any(StockMovement.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -184,7 +185,7 @@ public class StockMovementServiceTest {
         when(locationCodeRepository.findById("loc-store-1")).thenReturn(Optional.of(storeLoc));
 
         StockOnHand existing = new StockOnHand("soh-store", ambientProduct, storeLoc, null, null, 10);
-        when(stockOnHandRepository.findByProductAndLocationAndBatch("prod-1", "loc-store-1", null))
+        when(stockOnHandRepository.findForUpdateByProductAndLocationAndBatch("prod-1", "loc-store-1", null))
                 .thenReturn(Optional.of(existing));
         when(stockMovementRepository.save(any(StockMovement.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -201,5 +202,118 @@ public class StockMovementServiceTest {
         assertEquals("DAMAGE", mov.getType());
         assertEquals(7, existing.getQty());
         assertNull(mov.getToLocation());
+    }
+
+    private TransferStockRequest transferRequest(int qty, String batch) {
+        TransferStockRequest req = new TransferStockRequest();
+        req.setProductId("prod-1"); req.setFromLocationId("loc-sr-1"); req.setToLocationId("loc-store-1");
+        req.setQty(qty); req.setBatchNo(batch); req.setRefDoc("TRF-test");
+        return req;
+    }
+
+    private void prepareTransfer() {
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(ambientProduct));
+        when(locationCodeRepository.findById("loc-sr-1")).thenReturn(Optional.of(stockRoomLoc));
+        when(locationCodeRepository.findById("loc-store-1")).thenReturn(Optional.of(storeLoc));
+    }
+
+    @Test
+    void transferPreservesBatchesExpiryAndTotalQuantity() {
+        prepareTransfer();
+        StockOnHand a = new StockOnHand("a", ambientProduct, stockRoomLoc, "LOT-A", "2026-11-01", 5);
+        StockOnHand b = new StockOnHand("b", ambientProduct, stockRoomLoc, "LOT-B", "2026-12-01", 10);
+        StockOnHand targetA = new StockOnHand("ta", ambientProduct, storeLoc, "LOT-A", "2026-11-01", 2);
+        StockOnHand targetB = new StockOnHand("tb", ambientProduct, storeLoc, "LOT-B", "2026-12-01", 0);
+        when(stockOnHandRepository.findForUpdateByProductAndLocation("prod-1", "loc-sr-1"))
+                .thenReturn(java.util.List.of(b, a));
+        when(stockOnHandRepository.findForUpdateByProductAndLocationAndBatch("prod-1", "loc-store-1", "LOT-A")).thenReturn(Optional.of(targetA));
+        when(stockOnHandRepository.findForUpdateByProductAndLocationAndBatch("prod-1", "loc-store-1", "LOT-B")).thenReturn(Optional.of(targetB));
+        when(stockMovementRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        stockMovementService.transfer(transferRequest(8, null));
+        assertEquals(0, a.getQty()); assertEquals(7, b.getQty());
+        assertEquals(7, targetA.getQty()); assertEquals(3, targetB.getQty());
+        assertEquals(17, a.getQty() + b.getQty() + targetA.getQty() + targetB.getQty());
+        var ledger = org.mockito.ArgumentCaptor.forClass(StockMovement.class);
+        verify(stockMovementRepository, times(2)).save(ledger.capture());
+        assertEquals("LOT-A", ledger.getAllValues().get(0).getBatchNo());
+        assertEquals("2026-11-01", ledger.getAllValues().get(0).getExpiryDate());
+        assertEquals(8, ledger.getAllValues().stream().mapToInt(StockMovement::getQty).sum());
+    }
+
+    @Test
+    void selectedBatchCannotBorrowAnotherBatch() {
+        prepareTransfer();
+        StockOnHand a = new StockOnHand("a", ambientProduct, stockRoomLoc, "A", null, 2);
+        StockOnHand b = new StockOnHand("b", ambientProduct, stockRoomLoc, "B", null, 100);
+        when(stockOnHandRepository.findForUpdateByProductAndLocation("prod-1", "loc-sr-1")).thenReturn(java.util.List.of(a,b));
+        assertThrows(IllegalStateException.class, () -> stockMovementService.transfer(transferRequest(3,"A")));
+        assertEquals(2,a.getQty()); assertEquals(100,b.getQty());
+        verify(stockOnHandRepository,never()).save(any()); verify(stockMovementRepository,never()).save(any());
+    }
+
+    @Test
+    void sameLocationIsRejectedEvenWithDifferentIdentifiers() {
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(ambientProduct));
+        when(locationCodeRepository.findById("loc-sr-1")).thenReturn(Optional.of(stockRoomLoc));
+        TransferStockRequest req = transferRequest(1,null); req.setToLocationId("loc-sr-1");
+        assertThrows(IllegalArgumentException.class, () -> stockMovementService.transfer(req));
+        verify(stockOnHandRepository,never()).save(any());
+    }
+
+    @Test
+    void repeatedTransferReferenceDoesNotDeductTwice() {
+        prepareTransfer();
+        StockMovement previous = new StockMovement("mov",ambientProduct,stockRoomLoc,storeLoc,4,"TRANSFER","TRF-test","test","staff");
+        when(stockMovementRepository.findByRefDocAndType("TRF-test","TRANSFER")).thenReturn(java.util.List.of(previous));
+        assertSame(previous,stockMovementService.transfer(transferRequest(4,null)));
+        assertThrows(IllegalArgumentException.class, () -> stockMovementService.transfer(transferRequest(5,null)));
+        verify(stockOnHandRepository,never()).save(any()); verify(stockMovementRepository,never()).save(any());
+    }
+
+    @Test
+    void receiptRetryDoesNotAddQuantityTwice() {
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(ambientProduct));
+        when(locationCodeRepository.findById("loc-sr-1")).thenReturn(Optional.of(stockRoomLoc));
+        StockMovement previous = new StockMovement("mov",ambientProduct,null,stockRoomLoc,4,"RECEIVE","GRN-test","test","staff");
+        when(stockMovementRepository.findByRefDocAndType("GRN-test","RECEIVE")).thenReturn(java.util.List.of(previous));
+        ReceiveStockRequest req = new ReceiveStockRequest(); req.setProductId("prod-1"); req.setLocationId("loc-sr-1");
+        req.setQty(4); req.setRefDoc("GRN-test");
+        assertSame(previous,stockMovementService.receive(req));
+        verify(stockOnHandRepository,never()).save(any());
+    }
+
+    @Test
+    void receivingCannotSkipWarehouse() {
+        stockRoomLoc.setId("loc-sr-1");
+        stockRoomLoc.setCode("RECEIVING-STAGE");
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(ambientProduct));
+        when(locationCodeRepository.findById("loc-sr-1")).thenReturn(Optional.of(stockRoomLoc));
+        when(locationCodeRepository.findById("loc-store-1")).thenReturn(Optional.of(storeLoc));
+        assertThrows(IllegalArgumentException.class, () -> stockMovementService.transfer(transferRequest(1, null)));
+        verify(stockOnHandRepository, never()).save(any());
+    }
+
+    @Test
+    void warehouseCannotSkipStockRoom() {
+        stockRoomLoc.setArea("WAREHOUSE");
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(ambientProduct));
+        when(locationCodeRepository.findById("loc-sr-1")).thenReturn(Optional.of(stockRoomLoc));
+        when(locationCodeRepository.findById("loc-store-1")).thenReturn(Optional.of(storeLoc));
+        assertThrows(IllegalArgumentException.class, () -> stockMovementService.transfer(transferRequest(1, null)));
+        verify(stockOnHandRepository, never()).save(any());
+    }
+
+    @Test
+    void batchRejectsDuplicateProductsBeforeAnyWrite() {
+        assertThrows(IllegalArgumentException.class, () -> stockMovementService.transferBatch(java.util.List.of(transferRequest(1, null), transferRequest(2, null))));
+        verifyNoInteractions(stockOnHandRepository, stockMovementRepository);
+    }
+
+    @Test
+    void batchRejectsMixedRoutesBeforeAnyWrite() {
+        TransferStockRequest second = transferRequest(1, null);
+        second.setProductId("prod-2"); second.setToLocationId("another-destination");
+        assertThrows(IllegalArgumentException.class, () -> stockMovementService.transferBatch(java.util.List.of(transferRequest(1, null), second)));
+        verifyNoInteractions(stockOnHandRepository, stockMovementRepository);
     }
 }

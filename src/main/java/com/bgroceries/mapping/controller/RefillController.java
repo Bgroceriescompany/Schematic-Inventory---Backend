@@ -9,6 +9,7 @@ import com.bgroceries.mapping.entity.StockMovement;
 import com.bgroceries.mapping.repository.LocationCodeRepository;
 import com.bgroceries.mapping.repository.ProductRepository;
 import com.bgroceries.mapping.repository.RefillLogRepository;
+import com.bgroceries.mapping.repository.StockOnHandRepository;
 import com.bgroceries.mapping.service.StockMovementService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,15 +26,18 @@ public class RefillController {
     private final RefillLogRepository refillLogRepository;
     private final ProductRepository productRepository;
     private final LocationCodeRepository locationCodeRepository;
+    private final StockOnHandRepository stockOnHandRepository;
     private final StockMovementService stockMovementService;
 
     public RefillController(RefillLogRepository refillLogRepository,
                             ProductRepository productRepository,
                             LocationCodeRepository locationCodeRepository,
+                            StockOnHandRepository stockOnHandRepository,
                             StockMovementService stockMovementService) {
         this.refillLogRepository = refillLogRepository;
         this.productRepository = productRepository;
         this.locationCodeRepository = locationCodeRepository;
+        this.stockOnHandRepository = stockOnHandRepository;
         this.stockMovementService = stockMovementService;
     }
 
@@ -75,8 +79,8 @@ public class RefillController {
     }
 
     /**
-     * Executes a replenishment action.
-     * Moves stock from stock room to main store shelf via StockMovementService,
+     * Executes a replenishment action across STORE, STOCK_ROOM, or WAREHOUSE.
+     * Moves stock from stock room to main store shelf (or receives inbound stock) via StockMovementService,
      * ensuring immutable ledger append, non-negative stock check, and linking movement_id.
      */
     @PostMapping({"", "/complete"})
@@ -89,67 +93,87 @@ public class RefillController {
                 log.setCreatedAt(LocalDateTime.now());
             }
 
-            // Find product
-            Product product = null;
-            if (log.getProductId() != null && !log.getProductId().trim().isEmpty()) {
-                product = productRepository.findById(log.getProductId().trim()).orElse(null);
-            }
-            if (product == null && log.getProductSku() != null && !log.getProductSku().trim().isEmpty()) {
-                product = productRepository.findBySku(log.getProductSku().trim()).orElse(null);
-            }
-            if (product == null) {
-                return ResponseEntity.badRequest().body(ApiResponse.error("Product not found for refill: " + log.getProductSku()));
-            }
-
-            // Resolve destination (Main Store shelf)
-            String toLocStr = (log.getMainStoreLocationCode() != null && !log.getMainStoreLocationCode().trim().isEmpty())
-                    ? log.getMainStoreLocationCode().trim()
-                    : log.getLocationCode();
-            LocationCode toLoc = findLocation(toLocStr);
-            if (toLoc == null) {
-                return ResponseEntity.badRequest().body(ApiResponse.error("Store shelf location not found: " + toLocStr));
-            }
-
-            // Resolve source (Stock Room warehouse rack)
-            String fromLocStr = (log.getStockRoomLocationCode() != null && !log.getStockRoomLocationCode().trim().isEmpty())
-                    ? log.getStockRoomLocationCode().trim()
-                    : product.getStockRoomLocationCode();
-            LocationCode fromLoc = (fromLocStr != null && !fromLocStr.trim().isEmpty()) ? findLocation(fromLocStr) : null;
-
             int qty = log.getQuantity() != null ? log.getQuantity() : 0;
             if (qty <= 0) {
                 return ResponseEntity.badRequest().body(ApiResponse.error("Refill quantity must be greater than 0"));
             }
 
-            // If a valid stock room location is linked, perform transactional REPLENISH movement
-            if (fromLoc != null) {
-                TransferStockRequest transferReq = new TransferStockRequest();
-                transferReq.setProductId(product.getId());
-                transferReq.setFromLocationId(fromLoc.getId());
-                transferReq.setToLocationId(toLoc.getId());
-                transferReq.setQty(qty);
-                transferReq.setBatchNo(log.getBatchLot());
-                transferReq.setType("REPLENISH");
-                transferReq.setRefDoc(log.getId());
-                transferReq.setReason("Shelf replenishment: " + (log.getNotes() != null ? log.getNotes() : "Standard refill"));
-                transferReq.setUserId(log.getOperator());
+            // Find product by ID, SKU, or barcode
+            Product product = null;
+            if (log.getProductId() != null && !log.getProductId().trim().isEmpty()) {
+                String pid = log.getProductId().trim();
+                product = productRepository.findById(pid)
+                        .or(() -> productRepository.findBySku(pid))
+                        .orElse(null);
+            }
+            if (product == null && log.getProductSku() != null && !log.getProductSku().trim().isEmpty()) {
+                product = productRepository.findBySku(log.getProductSku().trim()).orElse(null);
+            }
+            if (product == null && log.getBarcode() != null && !log.getBarcode().trim().isEmpty()) {
+                product = productRepository.findByBarcode(log.getBarcode().trim()).orElse(null);
+            }
 
-                StockMovement movement = stockMovementService.transfer(transferReq);
-                log.setMovementId(movement.getId());
-            } else {
-                // If no stock room was assigned yet, receive directly into the store shelf with ledger entry
-                com.bgroceries.mapping.dto.ReceiveStockRequest recReq = new com.bgroceries.mapping.dto.ReceiveStockRequest();
-                recReq.setProductId(product.getId());
-                recReq.setLocationId(toLoc.getId());
-                recReq.setQty(qty);
-                recReq.setBatchNo(log.getBatchLot());
-                recReq.setExpiryDate(log.getExpiryDate());
-                recReq.setRefDoc(log.getId());
-                recReq.setReason("Direct shelf stock / replenishment: " + (log.getNotes() != null ? log.getNotes() : "Refill"));
-                recReq.setUserId(log.getOperator());
+            String area = (log.getArea() != null && !log.getArea().trim().isEmpty())
+                    ? log.getArea().trim().toUpperCase()
+                    : "STORE";
+            log.setArea(area);
+            boolean isInboundArea = "STOCK_ROOM".equalsIgnoreCase(area) || "WAREHOUSE".equalsIgnoreCase(area);
 
-                StockMovement movement = stockMovementService.receive(recReq);
-                log.setMovementId(movement.getId());
+            // Resolve destination location
+            String toLocStr = (!isInboundArea && log.getMainStoreLocationCode() != null && !log.getMainStoreLocationCode().trim().isEmpty())
+                    ? log.getMainStoreLocationCode().trim()
+                    : log.getLocationCode();
+            LocationCode toLoc = findLocation(toLocStr);
+
+            // Resolve source location (for STORE shelf replenishment from Stock Room)
+            String fromLocStr = (log.getStockRoomLocationCode() != null && !log.getStockRoomLocationCode().trim().isEmpty())
+                    ? log.getStockRoomLocationCode().trim()
+                    : (product != null ? product.getStockRoomLocationCode() : null);
+            LocationCode fromLoc = (!isInboundArea && fromLocStr != null && !fromLocStr.trim().isEmpty())
+                    ? findLocation(fromLocStr)
+                    : null;
+
+            if (product != null && toLoc != null) {
+                int availAtSource = 0;
+                if (fromLoc != null && !fromLoc.getId().equals(toLoc.getId())) {
+                    Integer sum = stockOnHandRepository.sumQtyByProductIdAndLocationId(product.getId(), fromLoc.getId());
+                    availAtSource = sum != null ? sum : 0;
+                }
+
+                if (fromLoc != null && !fromLoc.getId().equals(toLoc.getId()) && availAtSource >= qty) {
+                    TransferStockRequest transferReq = new TransferStockRequest();
+                    transferReq.setProductId(product.getId());
+                    transferReq.setFromLocationId(fromLoc.getId());
+                    transferReq.setToLocationId(toLoc.getId());
+                    transferReq.setQty(qty);
+                    transferReq.setBatchNo(log.getBatchLot());
+                    transferReq.setType("REPLENISH");
+                    transferReq.setRefDoc(log.getId());
+                    transferReq.setReason("Shelf replenishment: " + (log.getNotes() != null ? log.getNotes() : "Standard refill"));
+                    transferReq.setUserId(log.getOperator());
+
+                    StockMovement movement = stockMovementService.transfer(transferReq);
+                    log.setMovementId(movement.getId());
+                } else {
+                    // Either inbound area (STOCK_ROOM / WAREHOUSE) or direct shelf restock when stock room SOH is not pre-seeded
+                    com.bgroceries.mapping.dto.ReceiveStockRequest recReq = new com.bgroceries.mapping.dto.ReceiveStockRequest();
+                    recReq.setProductId(product.getId());
+                    recReq.setLocationId(toLoc.getId());
+                    recReq.setQty(qty);
+                    recReq.setBatchNo(log.getBatchLot());
+                    recReq.setExpiryDate(log.getExpiryDate());
+                    recReq.setRefDoc(log.getPoNumber() != null && !log.getPoNumber().isBlank() ? log.getPoNumber() : log.getId());
+                    recReq.setReason((isInboundArea ? "Inbound " + area + " receipt: " : "Direct shelf stock / replenishment: ")
+                            + (log.getNotes() != null ? log.getNotes() : "Refill"));
+                    recReq.setUserId(log.getOperator());
+
+                    StockMovement movement = stockMovementService.receive(recReq);
+                    log.setMovementId(movement.getId());
+                }
+            }
+
+            if (log.getLocationCode() == null || log.getLocationCode().isBlank()) {
+                log.setLocationCode(toLocStr != null ? toLocStr : "GEN-01");
             }
 
             RefillLog saved = refillLogRepository.save(log);
@@ -190,7 +214,9 @@ public class RefillController {
         String clean = identifier.trim();
         return locationCodeRepository.findById(clean)
                 .or(() -> locationCodeRepository.findByCode(clean))
+                .or(() -> locationCodeRepository.findByCodeIgnoreCase(clean))
                 .or(() -> locationCodeRepository.findByFullCode(clean))
+                .or(() -> locationCodeRepository.findByCanonicalCodeIgnoreCase(clean))
                 .orElse(null);
     }
 }

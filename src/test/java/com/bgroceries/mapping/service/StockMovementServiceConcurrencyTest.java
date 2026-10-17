@@ -53,10 +53,11 @@ public class StockMovementServiceConcurrencyTest {
                 locationCodeRepository
         );
 
+        lenient().when(productRepository.findForUpdateById(anyString())).thenAnswer(i -> productRepository.findById(i.getArgument(0)));
         product = new Product("prod-coke", "SKU-COKE-330", "Coca Cola 330ml Can", "Coca Cola KH");
         product.setTemperatureClass("AMBIENT");
 
-        stockRoomLoc = LocationCode.create();
+        stockRoomLoc = LocationCode.create("STOCK_ROOM");
         stockRoomLoc.setId("loc-sr-rack-1");
         stockRoomLoc.setCode("BG01-SR-R01-01-01");
         stockRoomLoc.setStatus("ACTIVE");
@@ -78,12 +79,14 @@ public class StockMovementServiceConcurrencyTest {
         final StockOnHand stockRoomSoh = new StockOnHand("soh-sr-1", product, stockRoomLoc, null, null, 10);
         final StockOnHand shelfSoh = new StockOnHand("soh-shelf-1", product, shelfLoc, null, null, 0);
 
+        when(stockOnHandRepository.findForUpdateByProductAndLocation("prod-coke", "loc-sr-rack-1"))
+                .thenReturn(java.util.List.of(stockRoomSoh));
+
         final Object lock = new Object();
 
-        when(stockOnHandRepository.findByProductAndLocationAndBatch("prod-coke", "loc-sr-rack-1", null))
-                .thenReturn(Optional.of(stockRoomSoh));
 
-        when(stockOnHandRepository.findByProductAndLocationAndBatch("prod-coke", "loc-store-shelf-1", null))
+
+        when(stockOnHandRepository.findForUpdateByProductAndLocationAndBatch("prod-coke", "loc-store-shelf-1", null))
                 .thenReturn(Optional.of(shelfSoh));
 
         when(stockOnHandRepository.save(any(StockOnHand.class))).thenAnswer(invocation -> invocation.getArgument(0));
