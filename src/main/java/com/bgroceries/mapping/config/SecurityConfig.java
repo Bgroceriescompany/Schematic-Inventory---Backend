@@ -32,6 +32,9 @@ public class SecurityConfig {
     @Value("${cors.allowed-origin-patterns:${cors.allowed-origins:*}}")
     private String allowedOrigins;
 
+    @Value("${app.security.require-auth:false}")
+    private boolean requireAuth;
+
     public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
     }
@@ -47,12 +50,14 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/**").permitAll()
-                        .requestMatchers("/**").permitAll()
-                        .anyRequest().permitAll()
-                )
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                    auth.requestMatchers("/health", "/api/auth/login").permitAll();
+                    if (requireAuth) {
+                        auth.requestMatchers("/api/users", "/api/users/**").hasAnyRole("IT_DEV", "ADMIN", "STORE_MANAGER");
+                        auth.anyRequest().authenticated();
+                    } else { auth.anyRequest().permitAll(); }
+                })
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -71,6 +76,7 @@ public class SecurityConfig {
             configuration.setAllowedOriginPatterns(List.of("*"));
         } else {
             Set<String> patterns = new LinkedHashSet<>(origins);
+            if (!requireAuth) {
             patterns.add("http://localhost:*");
             patterns.add("http://127.0.0.1:*");
             patterns.add("https://*.ngrok-free.app");
@@ -81,6 +87,7 @@ public class SecurityConfig {
             patterns.add("http://*.ngrok-free.dev");
             patterns.add("http://*.ngrok.app");
             patterns.add("http://*.ngrok.io");
+            }
             configuration.setAllowedOriginPatterns(new ArrayList<>(patterns));
         }
 
