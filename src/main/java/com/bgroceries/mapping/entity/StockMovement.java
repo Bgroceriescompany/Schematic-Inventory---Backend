@@ -1,6 +1,7 @@
 package com.bgroceries.mapping.entity;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -44,7 +45,7 @@ public class StockMovement {
     private Integer qty;
 
     @Column(name = "type", nullable = false, length = 50)
-    private String type; // RECEIVE, PUTAWAY, REPLENISH, TRANSFER, SALE, ADJUST, DAMAGE
+    private String type;
 
     @Column(name = "ref_doc", length = 100)
     private String refDoc;
@@ -60,6 +61,24 @@ public class StockMovement {
 
     @Column(name = "expiry_date", length = 50)
     private String expiryDate;
+
+    @Column(name = "document_type", length = 50)
+    private String documentType;
+
+    @Column(name = "document_id", length = 64)
+    private String documentId;
+
+    @Column(name = "document_number", length = 100)
+    private String documentNumber;
+
+    @Column(name = "line_id", length = 64)
+    private String lineId;
+
+    @Column(name = "unit_cost", precision = 15, scale = 4)
+    private BigDecimal unitCost;
+
+    @Column(name = "total_cost", precision = 15, scale = 2)
+    private BigDecimal totalCost;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -85,8 +104,12 @@ public class StockMovement {
     @PrePersist
     public void onPrePersist() {
         if (this.createdAt == null) this.createdAt = LocalDateTime.now();
+        if (this.id == null || this.id.isEmpty()) {
+            this.id = "MOV-" + java.util.UUID.randomUUID().toString();
+        }
     }
 
+    // Getters and Setters
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
@@ -119,6 +142,24 @@ public class StockMovement {
 
     public String getExpiryDate() { return expiryDate; }
     public void setExpiryDate(String expiryDate) { this.expiryDate = expiryDate; }
+
+    public String getDocumentType() { return documentType; }
+    public void setDocumentType(String documentType) { this.documentType = documentType; }
+
+    public String getDocumentId() { return documentId; }
+    public void setDocumentId(String documentId) { this.documentId = documentId; }
+
+    public String getDocumentNumber() { return documentNumber; }
+    public void setDocumentNumber(String documentNumber) { this.documentNumber = documentNumber; }
+
+    public String getLineId() { return lineId; }
+    public void setLineId(String lineId) { this.lineId = lineId; }
+
+    public BigDecimal getUnitCost() { return unitCost; }
+    public void setUnitCost(BigDecimal unitCost) { this.unitCost = unitCost; }
+
+    public BigDecimal getTotalCost() { return totalCost; }
+    public void setTotalCost(BigDecimal totalCost) { this.totalCost = totalCost; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

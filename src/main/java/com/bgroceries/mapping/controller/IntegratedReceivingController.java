@@ -19,47 +19,47 @@ public class IntegratedReceivingController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<ReceivingDocument>>> getAllReceivingDocuments() {
         List<ReceivingDocument> documents = receivingService.getAllReceivingDocuments();
-        return ResponseEntity.ok(ApiResponse.success(documents));
+        return ResponseEntity.ok(ApiResponse.ok(documents));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ReceivingDocument>> getReceivingDocumentById(@PathVariable String id) {
         return receivingService.getReceivingDocumentById(id)
-            .map(doc -> ResponseEntity.ok(ApiResponse.success(doc)))
+            .map(doc -> ResponseEntity.ok(ApiResponse.ok(doc)))
             .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/grn/{grnNumber}")
     public ResponseEntity<ApiResponse<ReceivingDocument>> getByGrnNumber(@PathVariable String grnNumber) {
         return receivingService.getReceivingDocumentByGrnNumber(grnNumber)
-            .map(doc -> ResponseEntity.ok(ApiResponse.success(doc)))
+            .map(doc -> ResponseEntity.ok(ApiResponse.ok(doc)))
             .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/status/{status}")
     public ResponseEntity<ApiResponse<List<ReceivingDocument>>> getByStatus(@PathVariable String status) {
         List<ReceivingDocument> documents = receivingService.getReceivingDocumentsByStatus(status);
-        return ResponseEntity.ok(ApiResponse.success(documents));
+        return ResponseEntity.ok(ApiResponse.ok(documents));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<ReceivingDocument>> createReceivingDocument(
         @RequestBody ReceivingDocument receivingDocument) {
         ReceivingDocument created = receivingService.createReceivingDocument(receivingDocument);
-        return ResponseEntity.ok(ApiResponse.success(created, "Receiving document created successfully"));
+        return ResponseEntity.ok(ApiResponse.ok("Receiving document created successfully", created));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<ReceivingDocument>> updateReceivingDocument(
         @PathVariable String id, @RequestBody ReceivingDocument receivingDocument) {
         ReceivingDocument updated = receivingService.updateReceivingDocument(id, receivingDocument);
-        return ResponseEntity.ok(ApiResponse.success(updated, "Receiving document updated successfully"));
+        return ResponseEntity.ok(ApiResponse.ok("Receiving document updated successfully", updated));
     }
 
     @PostMapping("/{id}/post")
     public ResponseEntity<ApiResponse<ReceivingDocument>> postReceivingDocument(
         @PathVariable String id, @RequestParam String postedBy) {
         ReceivingDocument posted = receivingService.postReceivingDocument(id, postedBy);
-        return ResponseEntity.ok(ApiResponse.success(posted, "Receiving document posted and stock updated"));
+        return ResponseEntity.ok(ApiResponse.ok("Receiving document posted and stock updated", posted));
     }
 }

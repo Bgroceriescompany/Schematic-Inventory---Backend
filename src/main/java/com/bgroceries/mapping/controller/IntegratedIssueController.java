@@ -19,32 +19,32 @@ public class IntegratedIssueController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<IssueRequest>>> getAllIssueRequests() {
         List<IssueRequest> issues = issueService.getAllIssueRequests();
-        return ResponseEntity.ok(ApiResponse.success(issues));
+        return ResponseEntity.ok(ApiResponse.ok(issues));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<IssueRequest>> getIssueRequestById(@PathVariable String id) {
         return issueService.getIssueRequestById(id)
-            .map(issue -> ResponseEntity.ok(ApiResponse.success(issue)))
+            .map(issue -> ResponseEntity.ok(ApiResponse.ok(issue)))
             .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/status/{status}")
     public ResponseEntity<ApiResponse<List<IssueRequest>>> getByStatus(@PathVariable String status) {
         List<IssueRequest> issues = issueService.getIssueRequestsByStatus(status);
-        return ResponseEntity.ok(ApiResponse.success(issues));
+        return ResponseEntity.ok(ApiResponse.ok(issues));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<IssueRequest>> createIssueRequest(@RequestBody IssueRequest issueRequest) {
         IssueRequest created = issueService.createIssueRequest(issueRequest);
-        return ResponseEntity.ok(ApiResponse.success(created, "Issue request created successfully"));
+        return ResponseEntity.ok(ApiResponse.ok("Issue request created successfully", created));
     }
 
     @PostMapping("/{id}/issue")
     public ResponseEntity<ApiResponse<IssueRequest>> issueProducts(
         @PathVariable String id, @RequestParam String issuedBy) {
         IssueRequest issued = issueService.issueProducts(id, issuedBy);
-        return ResponseEntity.ok(ApiResponse.success(issued, "Products issued and stock updated"));
+        return ResponseEntity.ok(ApiResponse.ok("Products issued and stock updated", issued));
     }
 }
