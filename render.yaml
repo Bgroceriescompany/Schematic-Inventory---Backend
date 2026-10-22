@@ -15,7 +15,7 @@ services:
       - key: NEON_PASSWORD
         sync: false
       - key: FRONTEND_ORIGINS
-        sync: false
+        value: https://schematic-inventory---frontend.tech-bgroceries.workers.dev
       - key: BOOTSTRAP_ADMIN_USERNAME
         value: admin
       - key: BOOTSTRAP_ADMIN_PASSWORD
