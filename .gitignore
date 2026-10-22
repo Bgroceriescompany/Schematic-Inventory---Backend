@@ -1,0 +1,9 @@
+# Generated Maven output and local debugging logs.
+/target/
+/backend-debug*.log
+.env
+.env.*
+!.env.example
+!railway.env.example
+*.dump
+*.log

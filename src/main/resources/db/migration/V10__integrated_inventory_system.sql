@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
     order_date DATE NOT NULL,
     expected_delivery_date DATE,
     actual_delivery_date DATE,
-    delivery_location_id VARCHAR(64) REFERENCES location_codes(id),
+    delivery_location_id VARCHAR(64) REFERENCES location_code_registry(id),
     delivery_location_code VARCHAR(100),
     status VARCHAR(50) NOT NULL DEFAULT 'DRAFT', -- DRAFT, SUBMITTED, APPROVED, RECEIVING, COMPLETED, CANCELLED
     currency VARCHAR(10) DEFAULT 'USD',
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS receiving_documents (
     po_id VARCHAR(64) REFERENCES purchase_orders(id) ON DELETE SET NULL,
     po_number VARCHAR(100),
     supplier_name VARCHAR(255) NOT NULL,
-    receiving_location_id VARCHAR(64) NOT NULL REFERENCES location_codes(id),
+    receiving_location_id VARCHAR(64) NOT NULL REFERENCES location_code_registry(id),
     receiving_location_code VARCHAR(100),
     received_date TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     received_by VARCHAR(100) NOT NULL,
@@ -108,7 +108,7 @@ CREATE TABLE IF NOT EXISTS receiving_lines (
     accepted_qty INTEGER NOT NULL,
     rejected_qty INTEGER DEFAULT 0,
     damage_qty INTEGER DEFAULT 0,
-    location_id VARCHAR(64) REFERENCES location_codes(id),
+    location_id VARCHAR(64) REFERENCES location_code_registry(id),
     location_code VARCHAR(100),
     batch_no VARCHAR(100),
     expiry_date DATE,
@@ -142,9 +142,9 @@ CREATE TABLE IF NOT EXISTS issue_requests (
     request_type VARCHAR(50) NOT NULL DEFAULT 'SALES_FLOOR', -- SALES_FLOOR, PRODUCTION, DEPARTMENT, DAMAGE, ADJUSTMENT
     requested_by VARCHAR(100) NOT NULL,
     department VARCHAR(100),
-    from_location_id VARCHAR(64) NOT NULL REFERENCES location_codes(id),
+    from_location_id VARCHAR(64) NOT NULL REFERENCES location_code_registry(id),
     from_location_code VARCHAR(100),
-    to_location_id VARCHAR(64) REFERENCES location_codes(id),
+    to_location_id VARCHAR(64) REFERENCES location_code_registry(id),
     to_location_code VARCHAR(100),
     request_date TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     required_date TIMESTAMP WITHOUT TIME ZONE,
@@ -181,7 +181,7 @@ CREATE TABLE IF NOT EXISTS issue_lines (
     requested_qty INTEGER NOT NULL,
     picked_qty INTEGER DEFAULT 0,
     issued_qty INTEGER DEFAULT 0,
-    location_id VARCHAR(64) REFERENCES location_codes(id),
+    location_id VARCHAR(64) REFERENCES location_code_registry(id),
     location_code VARCHAR(100),
     batch_no VARCHAR(100),
     expiry_date DATE,
@@ -208,9 +208,9 @@ CREATE TABLE IF NOT EXISTS transfer_orders (
     id VARCHAR(64) PRIMARY KEY,
     transfer_number VARCHAR(100) NOT NULL UNIQUE,
     transfer_type VARCHAR(50) NOT NULL DEFAULT 'LOCATION', -- LOCATION, STORE, WAREHOUSE, INTER_BRANCH
-    from_location_id VARCHAR(64) NOT NULL REFERENCES location_codes(id),
+    from_location_id VARCHAR(64) NOT NULL REFERENCES location_code_registry(id),
     from_location_code VARCHAR(100),
-    to_location_id VARCHAR(64) NOT NULL REFERENCES location_codes(id),
+    to_location_id VARCHAR(64) NOT NULL REFERENCES location_code_registry(id),
     to_location_code VARCHAR(100),
     transfer_date TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     status VARCHAR(50) NOT NULL DEFAULT 'DRAFT', -- DRAFT, APPROVED, IN_TRANSIT, RECEIVED, COMPLETED, CANCELLED
@@ -325,6 +325,15 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS is_serialized BOOLEAN DEFAULT FALS
 ALTER TABLE products ADD COLUMN IF NOT EXISTS is_batch_tracked BOOLEAN DEFAULT FALSE;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS shelf_life_days INTEGER;
 
+-- Locations are stored in separate physical tables since V8. Foreign keys use
+-- the shared registry; reporting reads all three areas through this view.
+CREATE OR REPLACE VIEW v_inventory_locations AS
+SELECT id, code, full_code, area, zone, zone_name, aisle, bay, shelf FROM main_store_location_codes
+UNION ALL
+SELECT id, code, full_code, area, zone, zone_name, aisle, bay, shelf FROM stock_room_location_codes
+UNION ALL
+SELECT id, code, full_code, area, zone, zone_name, aisle, bay, shelf FROM warehouse_location_codes;
+
 -- 7. STOCK VALUATION VIEW
 -- Real-time stock value by location
 CREATE OR REPLACE VIEW v_stock_valuation AS
@@ -347,7 +356,7 @@ SELECT
     soh.updated_at
 FROM stock_on_hand soh
 JOIN products p ON soh.product_id = p.id
-JOIN location_codes lc ON soh.location_id = lc.id
+JOIN v_inventory_locations lc ON soh.location_id = lc.id
 WHERE soh.qty > 0;
 
 -- 8. STOCK MOVEMENT SUMMARY VIEW
@@ -369,8 +378,8 @@ SELECT
     DATE(sm.created_at) as movement_date
 FROM stock_movement sm
 JOIN products p ON sm.product_id = p.id
-LEFT JOIN location_codes floc ON sm.from_location_id = floc.id
-LEFT JOIN location_codes tloc ON sm.to_location_id = tloc.id
+LEFT JOIN v_inventory_locations floc ON sm.from_location_id = floc.id
+LEFT JOIN v_inventory_locations tloc ON sm.to_location_id = tloc.id
 GROUP BY
     sm.product_id, p.sku, p.name_en, sm.type, sm.document_type,
     sm.document_number, floc.code, floc.area, tloc.code, tloc.area,
@@ -391,7 +400,7 @@ SELECT
     COUNT(DISTINCT soh.product_id) as product_count,
     SUM(soh.qty) as total_units,
     SUM(soh.qty * COALESCE(p.average_cost, p.price, 0)) as total_value
-FROM location_codes lc
+FROM v_inventory_locations lc
 LEFT JOIN stock_on_hand soh ON lc.id = soh.location_id AND soh.qty > 0
 LEFT JOIN products p ON soh.product_id = p.id
 GROUP BY lc.id, lc.code, lc.full_code, lc.area, lc.zone, lc.zone_name, lc.aisle, lc.bay, lc.shelf;
@@ -419,7 +428,7 @@ SELECT
     soh.updated_at as last_updated
 FROM products p
 JOIN stock_on_hand soh ON p.id = soh.product_id
-JOIN location_codes lc ON soh.location_id = lc.id
+JOIN v_inventory_locations lc ON soh.location_id = lc.id
 LEFT JOIN planogram_assignment pa ON p.id = pa.product_id AND lc.id = pa.location_id
 WHERE soh.qty < COALESCE(pa.min_qty, p.reorder_point, 5)
    OR soh.qty = 0;
@@ -449,8 +458,8 @@ SELECT
     sm.created_at
 FROM stock_movement sm
 JOIN products p ON sm.product_id = p.id
-LEFT JOIN location_codes fl ON sm.from_location_id = fl.id
-LEFT JOIN location_codes tl ON sm.to_location_id = tl.id
+LEFT JOIN v_inventory_locations fl ON sm.from_location_id = fl.id
+LEFT JOIN v_inventory_locations tl ON sm.to_location_id = tl.id
 ORDER BY sm.created_at DESC;
 
 -- 12. AUDIT TRAIL ENHANCEMENTS
@@ -494,15 +503,16 @@ CREATE SEQUENCE IF NOT EXISTS seq_transfer_number START 1000;
 CREATE TABLE IF NOT EXISTS stock_snapshots (
     id VARCHAR(64) PRIMARY KEY,
     snapshot_date DATE NOT NULL,
-    location_id VARCHAR(64) NOT NULL REFERENCES location_codes(id),
+    location_id VARCHAR(64) NOT NULL REFERENCES location_code_registry(id),
     product_id VARCHAR(64) NOT NULL REFERENCES products(id),
     batch_no VARCHAR(100),
     qty INTEGER NOT NULL,
     unit_cost DECIMAL(15,4),
     total_value DECIMAL(15,2),
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_snapshot UNIQUE (snapshot_date, location_id, product_id, COALESCE(batch_no, 'DEFAULT'))
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE UNIQUE INDEX uq_snapshot ON stock_snapshots (snapshot_date, location_id, product_id, COALESCE(batch_no, 'DEFAULT'));
 
 CREATE INDEX idx_snapshot_date ON stock_snapshots (snapshot_date);
 CREATE INDEX idx_snapshot_location ON stock_snapshots (location_id);
@@ -557,7 +567,7 @@ FOR EACH ROW EXECUTE FUNCTION log_inventory_change();
 
 -- 16. INITIAL DATA SEED
 -- Insert default receiving staging location if not exists
-INSERT INTO location_codes (
+INSERT INTO stock_room_location_codes (
     id, code, full_code, canonical_code, store, store_name,
     zone, zone_name, area, location_type, status
 ) VALUES (
@@ -575,7 +585,7 @@ INSERT INTO location_codes (
 ) ON CONFLICT (id) DO NOTHING;
 
 -- Insert default damage location
-INSERT INTO location_codes (
+INSERT INTO stock_room_location_codes (
     id, code, full_code, canonical_code, store, store_name,
     zone, zone_name, area, location_type, status
 ) VALUES (

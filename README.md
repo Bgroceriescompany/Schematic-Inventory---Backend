@@ -1,5 +1,7 @@
 ﻿# B'Groceries Store Location Mapping & Smart Refill System — Backend REST API
 
+For Railway deployment from GitHub, see [RAILWAY.md](RAILWAY.md) and [railway.env.example](railway.env.example).
+
 This repository contains the enterprise backend server for the **B'Groceries Store Location Mapping & Refill System**, developed using **Java 17/21** and **Spring Boot 3.3.4**.
 
 For the complete end-to-end documentation across both Frontend and Backend, refer to the root [System README](../README.md).
@@ -74,6 +76,12 @@ jwt.expiration-ms=86400000
 ## 💻 Running the Server
 
 ```powershell
-.\mvnw spring-boot:run
+.\start.ps1
 ```
 The server will start listening on `http://localhost:8083`.
+
+The Windows launcher uses `JAVA_HOME` (Java 17 or newer) and the Maven cache
+in your Windows user profile. This also works when `java` on PATH points to Java 8.
+Check the running server and database at `http://localhost:8083/health`.
+The launcher also enables the existing NIO2 connector to avoid Windows/JDK
+selector loopback errors. Set `APP_SERVER_NIO2=false` to use the default connector.

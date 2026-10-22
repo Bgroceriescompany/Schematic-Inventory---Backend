@@ -1,52 +1,71 @@
-# Railway backend deployment
+# Deploy Backend on Railway
 
-The Docker image builds and tests the Java 17 application, then runs as a non-root user. No deployment has been performed.
+Use this GitHub repository for a **Backend** service alongside **Postgres** and **Frontend**
+in the same Railway project/environment. The Dockerfile builds/tests with Java 17, runs
+the railway profile and checks PostgreSQL at `/health`.
 
-1. Push this project to your Git repository. Create a Railway service from it and set **Root Directory** to `/Mapping-Backend`. Use `/Mapping-Backend/railway.json` as the config file path if Railway does not discover it automatically. The Docker build context must be this backend directory.
-2. Add a PostgreSQL service. In the backend Variables tab, reference its variables (replace `Postgres` if your database service has another name):
+1. Commit/push this repo, including staged removals of generated target files.
+2. Create a Railway project and add PostgreSQL named **Postgres**.
+3. Add this GitHub repo as **Backend**. Leave Root Directory, Build Command and Start Command
+   blank: Dockerfile and railway.json are already at this repository's root.
+4. Copy `railway.env.example` into Variables > Raw Editor. Replace JWT_SECRET with a random
+   key and BOOTSTRAP_ADMIN_PASSWORD with a separate strong password. Set FRONTEND_ORIGINS
+   to the frontend HTTPS origin, without a trailing slash. You can update the placeholder
+   after generating the frontend domain.
+5. Deploy. Backend uses PORT=8080 so Frontend can set
+   `BACKEND_URL=http://${{Backend.RAILWAY_PRIVATE_DOMAIN}}:8080`.
+6. Sign in through Frontend as admin with your bootstrap password. Change it, then remove
+   BOOTSTRAP_ADMIN_PASSWORD from Railway. Bootstrap only runs when users is empty; it never
+   resets restored accounts. Demo accounts are not created in production.
 
-   ```text
-   PGHOST=${{Postgres.PGHOST}}
-   PGPORT=${{Postgres.PGPORT}}
-   PGDATABASE=${{Postgres.PGDATABASE}}
-   PGUSER=${{Postgres.PGUSER}}
-   PGPASSWORD=${{Postgres.PGPASSWORD}}
-   SPRING_PROFILES_ACTIVE=railway
-   FRONTEND_ORIGINS=https://your-frontend.example
-   JWT_SECRET=<a unique random secret of at least 32 characters>
-   BOOTSTRAP_ADMIN_USERNAME=admin
-   BOOTSTRAP_ADMIN_PASSWORD=<a unique password of at least 16 characters>
-   ```
-
-3. Deploy and generate a public domain. Railway supplies `PORT`; `/health` checks the database and returns HTTP 200 only when reachable. No custom start command is required.
-4. Sign in with the bootstrap account and change its password. Bootstrap runs only when the users table is empty. Remove `BOOTSTRAP_ADMIN_PASSWORD` after that first successful deployment. The Railway profile does not create demo users or demo master data. Existing restored accounts are not modified.
-5. Build the frontend with `VITE_API_BASE=https://your-backend.up.railway.app/api`. Set `FRONTEND_ORIGINS` to the exact HTTPS frontend origin, with no trailing slash. Multiple origins may be comma-separated. Rebuild the frontend after changing its variable.
-
-The Railway profile requires authentication for application endpoints and restricts the user directory to IT, Admin and Store Manager. Editable browser role presets control the UI; this is not complete server-side enforcement of every feature-level permission. Existing controllers still need a dedicated permission audit before relying on these presets to isolate untrusted users.
-
-The existing Flyway migrations and Hibernate `update` behavior remain in use. Back up an existing database before upgrading. A fresh deployment starts with an empty catalog; it does not copy your laptop database automatically.
-
-## Full PostgreSQL backup and restore
-
-The Settings JSON backup contains browser-held records, not the entire PostgreSQL database. For all server tables, balances, users and history, use PostgreSQL tools (same or newer version than your server):
+Generate the signing key locally:
 
 ```powershell
-# Set PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD in this shell.
-# Use Railway's public connection values when running from your laptop.
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64'))"
+```
+
+The example uses references to the Postgres service. Adjust its name if yours differs.
+PGHOST/PGPORT/PGDATABASE form the JDBC address; PGUSER/PGPASSWORD supply credentials.
+Railway's raw postgres:// DATABASE_URL is not a JDBC URL.
+
+Backend can stay private. Optionally generate a public domain targeting port 8080 for
+direct `/health` diagnostics. Application APIs require authentication. Browser role presets
+do not provide complete server-side feature-level permission enforcement.
+
+Fresh-database migration and full railway-profile startup are covered by an opt-in test.
+The compatibility callback aligns early schema differences without changing checksums of
+already-applied migrations. Keep all migrations in Git.
+
+## Push
+
+```powershell
+git add -A
+git commit -m "Prepare Railway production deployment"
+git push origin HEAD
+```
+
+Railway redeploys future pushes to the connected branch. Real environment files, dumps,
+logs and generated build output are ignored for new commits.
+
+## Existing data and backup
+
+Railway does not copy the laptop database. The Settings JSON export is not a full database
+backup. Use PostgreSQL tools matching or newer than the source server and keep dumps private.
+
+```powershell
+# Set PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD for the source.
 pg_dump --format=custom --no-owner --no-acl --file=bgroceries-backup.dump
 pg_restore --list bgroceries-backup.dump
-# Restore into a NEW EMPTY database first, then verify it before switching the app.
+# Set destination variables for a NEW EMPTY database. Use its public proxy from your laptop.
 pg_restore --exit-on-error --single-transaction --no-owner --no-acl --dbname=$env:PGDATABASE bgroceries-backup.dump
 ```
 
-Keep dumps private: they contain account and business data. Restore into a separate database, review counts and logins, then change the service references to it. These commands do not use `--clean` or delete a running database. Image URLs in records remain URLs; externally hosted image files need their own backup.
+Verify restored records/accounts before pointing Backend at that database. Externally hosted
+image files still need their original host. Back up existing databases before upgrades.
 
-## Local container check
+If combining repositories later, use Root Directory `/Mapping-Backend` and Config File Path
+`/Mapping-Backend/railway.json`. Do not use that subdirectory for the current standalone repo.
 
-```powershell
-docker build -t bgroceries-backend .
-# Supply the same variables in a private, uncommitted railway.env file.
-docker run --rm --env-file railway.env -e PORT=8080 -p 8080:8080 bgroceries-backend
-```
-
-Official references: [Railway Docker builds](https://docs.railway.com/builds/dockerfiles), [PostgreSQL variables](https://docs.railway.com/databases/postgresql), [health checks](https://docs.railway.com/deployments/healthchecks).
+References: [Dockerfiles](https://docs.railway.com/builds/dockerfiles),
+[PostgreSQL](https://docs.railway.com/databases/postgresql),
+[health checks](https://docs.railway.com/deployments/healthchecks).
