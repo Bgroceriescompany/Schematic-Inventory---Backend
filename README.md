@@ -1,6 +1,7 @@
 ﻿# B'Groceries Store Location Mapping & Smart Refill System — Backend REST API
 
 For Railway deployment from GitHub, see [RAILWAY.md](RAILWAY.md) and [railway.env.example](railway.env.example).
+For Render Docker with Neon, see [RENDER.md](RENDER.md) and [render.env.example](render.env.example).
 
 This repository contains the enterprise backend server for the **B'Groceries Store Location Mapping & Refill System**, developed using **Java 17/21** and **Spring Boot 3.3.4**.
 
