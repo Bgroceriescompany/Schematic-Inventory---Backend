@@ -28,7 +28,6 @@ public class User {
     @Column(name = "must_change_password", nullable = false, columnDefinition = "boolean default false")
     private boolean mustChangePassword = false;
 
-<<<<<<< HEAD
     @Column(name = "session_timeout_minutes", nullable = false)
     private int sessionTimeoutMinutes = 5;
 
@@ -40,8 +39,6 @@ public class User {
         this.sessionTimeoutMinutes = minutes;
     }
 
-=======
->>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
     public User() {}
 
     public User(String username, String password, String fullName, String role, boolean active) {

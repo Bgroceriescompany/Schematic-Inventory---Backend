@@ -18,7 +18,6 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
-<<<<<<< HEAD
     private final AccountSessionService sessions;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil, AccountSessionService sessions) {
@@ -26,13 +25,6 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.sessions = sessions;
-=======
-
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtUtil = jwtUtil;
->>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -52,12 +44,8 @@ public class AuthService {
         }
 
         String token = jwtUtil.generateToken(user.getUsername(), user.getRole(), user.getFullName());
-<<<<<<< HEAD
         sessions.create(token, user, jwtUtil);
         UserDto userDto = new UserDto(user);
-=======
-        UserDto userDto = new UserDto(user.getId(), user.getUsername(), user.getFullName(), user.getRole(), user.isActive(), user.isMustChangePassword());
->>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
 
         return new LoginResponse(token, userDto);
     }
@@ -65,11 +53,7 @@ public class AuthService {
     public UserDto getCurrentUser(String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
-<<<<<<< HEAD
         return new UserDto(user);
-=======
-        return new UserDto(user.getId(), user.getUsername(), user.getFullName(), user.getRole(), user.isActive(), user.isMustChangePassword());
->>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
     }
 
     public void changePassword(String username, ChangePasswordRequest request) {
