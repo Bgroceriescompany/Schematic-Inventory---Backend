@@ -7,6 +7,7 @@ public class UserDto {
     private String role;
     private boolean active = true;
     private boolean mustChangePassword;
+<<<<<<< HEAD
     private int sessionTimeoutMinutes = 5;
 
     public UserDto(com.bgroceries.mapping.entity.User user) {
@@ -16,6 +17,8 @@ public class UserDto {
 
     public int getSessionTimeoutMinutes() { return sessionTimeoutMinutes; }
     public void setSessionTimeoutMinutes(int minutes) { this.sessionTimeoutMinutes = minutes; }
+=======
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
 
     public UserDto() {}
     public UserDto(Long id, String username, String fullName, String role) {

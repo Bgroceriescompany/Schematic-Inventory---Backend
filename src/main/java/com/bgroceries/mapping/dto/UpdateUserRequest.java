@@ -4,10 +4,13 @@ public class UpdateUserRequest {
     private String fullName;
     private String role;
     private Boolean active;
+<<<<<<< HEAD
     private Integer sessionTimeoutMinutes;
 
     public Integer getSessionTimeoutMinutes() { return sessionTimeoutMinutes; }
     public void setSessionTimeoutMinutes(Integer minutes) { this.sessionTimeoutMinutes = minutes; }
+=======
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
 
     public UpdateUserRequest() {}
 

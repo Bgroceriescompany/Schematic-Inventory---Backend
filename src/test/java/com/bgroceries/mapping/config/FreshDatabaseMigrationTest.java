@@ -26,7 +26,11 @@ class FreshDatabaseMigrationTest {
             try {
                 var flyway = Flyway.configure().dataSource(url, user, password)
                         .schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+<<<<<<< HEAD
                 assertEquals(12, flyway.migrate().migrationsExecuted);
+=======
+                assertEquals(11, flyway.migrate().migrationsExecuted);
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
                 assertEquals(0, flyway.migrate().migrationsExecuted);
                 // Exercise Hibernate schema updates, MVC, security and administrator
                 // bootstrap too: successful SQL migrations alone do not prove startup.
@@ -42,8 +46,11 @@ class FreshDatabaseMigrationTest {
                     var admin = app.getBean(UserRepository.class).findByUsername("admin").orElseThrow();
                     assertEquals("ADMIN", admin.getRole());
                     assertTrue(admin.isMustChangePassword());
+<<<<<<< HEAD
                     assertEquals(5, admin.getSessionTimeoutMinutes());
                     verifyAccountSessions(app, statement, schema);
+=======
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
                 }
                 try (var result = statement.executeQuery("SELECT count(*) FROM " + schema +
                         ".location_code_registry WHERE id IN ('loc-receiving-stage', 'loc-damage')")) {
@@ -59,6 +66,7 @@ class FreshDatabaseMigrationTest {
             }
         }
     }
+<<<<<<< HEAD
 
     private void verifyAccountSessions(org.springframework.context.ConfigurableApplicationContext app,
             java.sql.Statement sql, String schema) throws Exception {
@@ -121,4 +129,6 @@ class FreshDatabaseMigrationTest {
             }
         } finally { connection.disconnect(); }
     }
+=======
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
 }

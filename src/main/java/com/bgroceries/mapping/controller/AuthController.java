@@ -14,11 +14,17 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+<<<<<<< HEAD
     private final com.bgroceries.mapping.service.AccountSessionService sessions;
 
     public AuthController(AuthService authService, com.bgroceries.mapping.service.AccountSessionService sessions) {
         this.authService = authService;
         this.sessions = sessions;
+=======
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
     }
 
     @PostMapping("/login")
@@ -36,11 +42,16 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserDto>> getCurrentUser(@AuthenticationPrincipal Object principal) {
         if (principal instanceof com.bgroceries.mapping.entity.User user) {
+<<<<<<< HEAD
             return ResponseEntity.ok(ApiResponse.ok(new UserDto(user)));
+=======
+            return ResponseEntity.ok(ApiResponse.ok(new UserDto(user.getId(), user.getUsername(), user.getFullName(), user.getRole(), user.isActive(), user.isMustChangePassword())));
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
         }
         return ResponseEntity.status(401).body(ApiResponse.error("Unauthorized"));
     }
 
+<<<<<<< HEAD
     @PostMapping("/activity")
     public ResponseEntity<ApiResponse<UserDto>> activity(@AuthenticationPrincipal Object principal,
             jakarta.servlet.http.HttpServletRequest request) {
@@ -61,6 +72,8 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok("Signed out", "OK"));
     }
 
+=======
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
     @PostMapping("/change-password")
     public ResponseEntity<ApiResponse<String>> changePassword(
             @RequestBody com.bgroceries.mapping.dto.ChangePasswordRequest request,

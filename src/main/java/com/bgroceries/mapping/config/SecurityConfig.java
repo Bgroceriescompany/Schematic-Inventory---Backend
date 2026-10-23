@@ -32,7 +32,11 @@ public class SecurityConfig {
     @Value("${cors.allowed-origin-patterns:${cors.allowed-origins:*}}")
     private String allowedOrigins;
 
+<<<<<<< HEAD
     @Value("${app.security.require-auth:true}")
+=======
+    @Value("${app.security.require-auth:false}")
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
     private boolean requireAuth;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter) {
@@ -50,11 +54,14 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+<<<<<<< HEAD
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, error) -> {
                     response.setStatus(401);
                     response.setContentType("application/json");
                     response.getWriter().write("{\"success\":false,\"message\":\"Session expired. Please sign in again.\"}");
                 }))
+=======
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     auth.requestMatchers("/health", "/api/auth/login").permitAll();

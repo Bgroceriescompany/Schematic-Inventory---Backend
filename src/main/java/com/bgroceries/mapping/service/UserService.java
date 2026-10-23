@@ -59,7 +59,10 @@ public class UserService {
                 true // mustChangePassword = true
         );
 
+<<<<<<< HEAD
         if (request.getSessionTimeoutMinutes() != null) user.setSessionTimeoutMinutes(request.getSessionTimeoutMinutes());
+=======
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
         User saved = userRepository.save(user);
         return toDto(saved);
     }
@@ -82,8 +85,11 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
 
+<<<<<<< HEAD
         if (request.getSessionTimeoutMinutes() != null) user.setSessionTimeoutMinutes(request.getSessionTimeoutMinutes());
 
+=======
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
         if (request.getFullName() != null && !request.getFullName().trim().isEmpty()) {
             user.setFullName(request.getFullName().trim());
         }
@@ -111,6 +117,17 @@ public class UserService {
     }
 
     private UserDto toDto(User user) {
+<<<<<<< HEAD
         return new UserDto(user);
+=======
+        return new UserDto(
+                user.getId(),
+                user.getUsername(),
+                user.getFullName(),
+                user.getRole(),
+                user.isActive(),
+                user.isMustChangePassword()
+        );
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
     }
 }

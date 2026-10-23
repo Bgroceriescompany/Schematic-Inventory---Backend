@@ -32,7 +32,10 @@ public class JwtUtil {
         claims.put("role", role);
         claims.put("fullName", fullName);
         return Jwts.builder()
+<<<<<<< HEAD
                 .id(java.util.UUID.randomUUID().toString())
+=======
+>>>>>>> a7db0fb8b726f5d16f28898da6946bb7e9d1ba80
                 .claims(claims)
                 .subject(username)
                 .issuedAt(new Date(System.currentTimeMillis()))
