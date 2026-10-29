@@ -22,7 +22,8 @@ public class StockMovement {
         TRANSFER,
         SALE,
         ADJUST,
-        DAMAGE
+        DAMAGE,
+        ISSUE
     }
 
     @Id

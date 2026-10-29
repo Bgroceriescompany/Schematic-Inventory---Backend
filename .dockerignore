@@ -4,6 +4,12 @@ target
 .vscode
 .env
 .env.*
+# Never send local API keys or private configuration to Docker builds.
+.env.telegram.properties
+*.local.properties
+application-local.properties
+application-secrets.properties
+secrets
 *.log
 *.dump
 *.sql

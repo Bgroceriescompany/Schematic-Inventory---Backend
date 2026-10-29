@@ -48,6 +48,21 @@ class LocationImportServiceTest {
     }
 
     @Test
+    void testDryRunIgnoresUncodedMappingZones() {
+        Zone coded = new Zone("z-grc", "STORE", 1, "GRC", "Grocery", "", "AMBIENT");
+        Zone blank = new Zone();
+        blank.setCode(" ");
+        when(zoneRepository.findAll()).thenReturn(List.of(coded, new Zone(), blank));
+        ImportLocationRowDto row = new ImportLocationRowDto();
+        row.setZone("GRC");
+        row.setFixture("G01");
+        row.setFace("A");
+        row.setBay("1");
+        row.setLevel("A");
+        assertTrue(service.dryRun(List.of(row)).isCanConfirm());
+    }
+
+    @Test
     void testDryRunDetectsFormulaErrors() {
         ImportLocationRowDto row = new ImportLocationRowDto();
         row.setZone("GRC");

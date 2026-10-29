@@ -1,0 +1,79 @@
+Telegram module verification - 29 October 2026
+Destination: B'Audit
+80 successful module actions matched Telegram API acceptance logs.
+Additional sign-in alerts came from dashboard and cleanup verification.
+
+LIVE ALERT COUNTS
+Connect locations: 1
+Create alias: 1
+Create assignment: 1
+Create block: 1
+Create brand: 2
+Create category: 2
+Create fixture: 1
+Create floor: 1
+Create location: 6
+Create product: 2
+Create product group: 2
+Create role: 1
+Create table: 1
+Create unit: 2
+Create user: 1
+Create zone: 1
+Deduct stock from location: 1
+Delete assignment: 1
+Delete block: 1
+Delete brand: 2
+Delete category: 2
+Delete fixture: 1
+Delete floor: 1
+Delete location: 7
+Delete product: 2
+Delete product group: 2
+Delete role: 1
+Delete table: 1
+Delete unit: 2
+Delete user: 1
+Delete zone: 1
+Disconnect locations: 1
+Login: 3
+Logout: 3
+Receive Batch: 1
+Reset Password: 1
+Transfer products: 3
+Update assignment: 1
+Update block: 1
+Update brand: 2
+Update category: 2
+Update fixture: 1
+Update mapping: 1
+Update product: 1
+Update product group: 2
+Update role permissions: 1
+Update unit: 2
+Update user: 1
+Upload / import locations: 1
+
+COVERAGE NOTES
+Tests used temporary QA records through the public ngrok URL.
+Role events tested the notification endpoint; real role permissions were not altered.
+GET page/data requests, import preview and rejected stock deductions do not generate success alerts.
+Destructive reset/seed operations were not run against real data.
+Text and proof-image transport also passed two dedicated live Telegram tests.
+Initial harness link payload was corrected; import null-zone crash fixed and covered by regression test.
+Frontend: 137 tests passed. Backend Docker build: 101 passed, 8 optional skipped.
+Dashboard: Today, Yesterday, This Week and This Month verified in browser; Bangkok date boundaries tested.
+Stock balance cards stay current; date selection filters activity metrics/chart/leaderboard.
+
+ALERT CONTENT
+Actor name, action emoji, and local date/time.
+Where relevant: source/destination area and location code, item, quantity, reference.
+Products: status, storage area and uploaded image.
+Master data: code/name and description.
+Users: affected user, role and changed fields; no password content.
+Photos are optional; text fallback remains available.
+
+DELIVERY LIMITATION
+Delivery queue is in memory (100 pending entries). App shutdown, queue overflow, or exhausted retries can still lose a notification; this is not a durable outbox.
+
+CLEANUP: Verified zero active records matching all three QA run IDs across products, locations, masters, fixtures, users, mapping and assignments. Local and ngrok frontend asset hashes match.

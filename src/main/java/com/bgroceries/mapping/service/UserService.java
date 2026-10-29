@@ -29,6 +29,10 @@ public class UserService {
                 .collect(Collectors.toList());
     }
 
+    public UserDto getUser(Long id) {
+        return toDto(userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found")));
+    }
+
     public UserDto createUser(CreateUserRequest request) {
         if (request.getUsername() == null || request.getUsername().trim().isEmpty()) {
             throw new IllegalArgumentException("Username is required");

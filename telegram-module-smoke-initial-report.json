@@ -1,0 +1,37 @@
+{
+  "checks": [
+    "Dashboard, Reports, Inventory, Location Codes, Mapping, Labels data, Fixtures and Users load",
+    "Product group, category, brand and unit create/edit alerts"
+  ],
+  "failures": [
+    "PUT /api/locations/loc-qacb08f7d4-stock-room HTTP 500 Internal error: JSON parse error: Cannot construct instance of `java.util.ArrayList` (although at least one Creator exists): no String-argument constructor/factory method to deserialize from String value ('QACB08F7D4-WAREHOUSE')"
+  ],
+  "cleanupCompleted": false,
+  "expectedNotifications": [
+    "Login",
+    "Create product group",
+    "Update product group",
+    "Create category",
+    "Update category",
+    "Create brand",
+    "Update brand",
+    "Create unit",
+    "Update unit",
+    "Create product",
+    "Create location",
+    "Create location",
+    "Create location",
+    "Delete product",
+    "Delete location",
+    "Delete location",
+    "Delete location",
+    "Delete product group",
+    "Delete category",
+    "Delete brand",
+    "Delete unit",
+    "Logout"
+  ],
+  "startedUtc": "2026-10-29T06:57:59.6057409Z",
+  "finishedUtc": "2026-10-29T06:58:12.2370081Z",
+  "testRun": "QACB08F7D4"
+}

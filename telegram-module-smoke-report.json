@@ -1,0 +1,24 @@
+{
+  "finishedUtc": "2026-10-29T07:10:36.5112008Z",
+  "checks": [
+    "Import preview stays quiet; confirmed location upload alerts",
+    "User create/edit/session/reset and role create/permission-edit/delete alerts"
+  ],
+  "expectedNotifications": [
+    "Login",
+    "Upload / import locations",
+    "Create user",
+    "Update user",
+    "Reset Password",
+    "Create role",
+    "Update role permissions",
+    "Delete role",
+    "Delete location",
+    "Delete user",
+    "Logout"
+  ],
+  "cleanupCompleted": true,
+  "failures": [],
+  "testRun": "QACF75CBD1",
+  "startedUtc": "2026-10-29T07:10:24.6302522Z"
+}

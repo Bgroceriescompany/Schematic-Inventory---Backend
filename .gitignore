@@ -1,8 +1,15 @@
 # Generated Maven output and local debugging logs.
 /target/
 /backend-debug*.log
+# Local credentials: real API keys belong in these ignored files, not application.properties.
 .env
 .env.*
+/.env.telegram.properties
+*.local.properties
+application-local.properties
+application-secrets.properties
+/secrets/
+# Keep placeholder-only setup examples available to commit.
 !.env.example
 !railway.env.example
 *.dump

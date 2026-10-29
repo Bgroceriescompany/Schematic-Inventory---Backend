@@ -47,7 +47,8 @@ public class LocationImportService {
 
         // Preload existing zones
         Map<String, Zone> zoneMap = zoneRepository.findAll().stream()
-                .collect(Collectors.toMap(z -> z.getCode().toUpperCase(), z -> z, (a, b) -> a));
+                .filter(z -> z.getCode() != null && !z.getCode().isBlank())
+                .collect(Collectors.toMap(z -> z.getCode().trim().toUpperCase(Locale.ROOT), z -> z, (a, b) -> a));
 
         // Preload existing codes & aliases from DB
         Set<String> existingDbCodes = new HashSet<>();

@@ -12,6 +12,12 @@ public class StockMovementDto {
     private String fromLocationCode;
     private String toLocationId;
     private String toLocationCode;
+    private String fromLocationArea;
+    private String toLocationArea;
+    public String getFromLocationArea() { return fromLocationArea; }
+    public void setFromLocationArea(String value) { fromLocationArea = value; }
+    public String getToLocationArea() { return toLocationArea; }
+    public void setToLocationArea(String value) { toLocationArea = value; }
     private Integer qty;
     private String type;
     private String refDoc;
@@ -44,14 +50,21 @@ public class StockMovementDto {
         if (m.getFromLocation() != null) {
             dto.setFromLocationId(m.getFromLocation().getId());
             dto.setFromLocationCode(m.getFromLocation().getCode());
+            dto.setFromLocationArea(flowArea(m.getFromLocation()));
         }
 
         if (m.getToLocation() != null) {
             dto.setToLocationId(m.getToLocation().getId());
             dto.setToLocationCode(m.getToLocation().getCode());
+            dto.setToLocationArea(flowArea(m.getToLocation()));
         }
 
         return dto;
+    }
+
+    private static String flowArea(com.bgroceries.mapping.entity.LocationCode location) {
+        return "loc-staging-rcv".equals(location.getId()) || "RECEIVING-STAGE".equals(location.getCode())
+                || "BG01-SR-RCV-A-B01-A".equals(location.getCode()) ? "RECEIVING" : location.getArea();
     }
 
     public String getId() { return id; }

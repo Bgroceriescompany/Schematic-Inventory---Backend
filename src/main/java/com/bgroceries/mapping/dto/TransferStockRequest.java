@@ -23,6 +23,10 @@ public class TransferStockRequest {
     private String reason;
     private String userId;
     private String type; // TRANSFER or REPLENISH
+    private String photoProofUrl;
+
+    public String getPhotoProofUrl() { return photoProofUrl; }
+    public void setPhotoProofUrl(String photoProofUrl) { this.photoProofUrl = photoProofUrl; }
 
     public TransferStockRequest() {}
 

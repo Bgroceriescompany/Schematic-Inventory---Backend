@@ -64,10 +64,11 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<String>> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<UserDto>> deleteUser(@PathVariable Long id) {
         try {
+            UserDto deleted = userService.getUser(id);
             userService.deleteUser(id);
-            return ResponseEntity.ok(ApiResponse.ok("User deleted successfully", "OK"));
+            return ResponseEntity.ok(ApiResponse.ok("User deleted successfully", deleted));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
         } catch (Exception e) {

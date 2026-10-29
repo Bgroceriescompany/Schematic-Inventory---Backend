@@ -14,6 +14,11 @@ import java.time.LocalDateTime;
 })
 public class AuditPost {
 
+    @Transient
+    private String photoProofUrl;
+    public String getPhotoProofUrl() { return photoProofUrl; }
+    public void setPhotoProofUrl(String photoProofUrl) { this.photoProofUrl = photoProofUrl; }
+
     @Id
     @Column(length = 64)
     private String id; // e.g. "AUD-8921"

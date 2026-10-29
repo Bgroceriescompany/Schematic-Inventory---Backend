@@ -119,6 +119,15 @@ public class StockController {
         }
     }
 
+    @PostMapping("/deduct")
+    public ResponseEntity<ApiResponse<StockMovementDto>> deduct(@Valid @RequestBody DamageStockRequest req) {
+        try {
+            return ResponseEntity.ok(ApiResponse.ok("Stock deducted successfully", StockMovementDto.fromEntity(stockMovementService.deduct(req))));
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(error.getMessage()));
+        }
+    }
+
     /**
      * GET /api/stock/movements?productId=...&locationId=...&type=...&page=0&size=20
      * Immutable stock movements ledger.

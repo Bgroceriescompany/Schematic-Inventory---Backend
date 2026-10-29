@@ -1,0 +1,35 @@
+name: bgroceries-ngrok
+
+services:
+  backend:
+    build:
+      context: .
+    environment:
+      SPRING_PROFILES_ACTIVE: local-docker
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: ${DOCKER_DATABASE_URL:-jdbc:postgresql://host.docker.internal:5432/store_mapping_db}
+      SPRING_DATASOURCE_USERNAME: ${DOCKER_DATABASE_USERNAME:-root}
+      SPRING_DATASOURCE_PASSWORD: ${DOCKER_DATABASE_PASSWORD:?Run start-docker-ngrok.ps1 or set DOCKER_DATABASE_PASSWORD}
+    volumes:
+      # Runtime-only, read-only credentials; never copied into the image.
+      - type: bind
+        source: ./.env.telegram.properties
+        target: /app/.env.telegram.properties
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:8085:8080"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../Mapping-Frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:5185:8080"
+    depends_on:
+      - backend
+    restart: unless-stopped

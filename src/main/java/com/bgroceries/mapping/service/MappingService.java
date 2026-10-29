@@ -325,6 +325,13 @@ public class MappingService {
 
     @Transactional
     public void deleteBlock(String id) {
+        Block block = blockRepository.findById(id).orElse(null);
+        List<LocationCode> locations = new java.util.ArrayList<>(locationCodeRepository.findByBlockId(id));
+        if (block != null) {
+            if (block.getCode() != null) locationCodeRepository.findByCodeIgnoreCase(block.getCode()).ifPresent(locations::add);
+            if (block.getLocationCode() != null) locationCodeRepository.findByCodeIgnoreCase(block.getLocationCode()).ifPresent(locations::add);
+        }
+        locationCodeRepository.deleteAll(locations);
         slotMappingRepository.findByStoreBlockId(id).ifPresent(slotMappingRepository::delete);
         slotMappingRepository.findByStockBlockId(id).ifPresent(slotMappingRepository::delete);
         blockRepository.deleteById(id);
@@ -1106,7 +1113,16 @@ public class MappingService {
 
     @Transactional
     public void deleteLocationCode(String id) {
-        locationCodeRepository.deleteById(id);
+        LocationCode location = locationCodeRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Location not found"));
+        java.util.Set<String> blockIds = new java.util.HashSet<>();
+        if (location.getBlockId() != null && blockRepository.existsById(location.getBlockId())) blockIds.add(location.getBlockId());
+        if (location.getCode() != null) {
+            blockRepository.findByCode(location.getCode()).ifPresent(b -> blockIds.add(b.getId()));
+            blockRepository.findByLocationCode(location.getCode()).ifPresent(b -> blockIds.add(b.getId()));
+        }
+        for (String blockId : blockIds) deleteBlock(blockId);
+        if (locationCodeRepository.existsById(id)) locationCodeRepository.deleteById(id);
     }
 
     @Transactional(readOnly = true)

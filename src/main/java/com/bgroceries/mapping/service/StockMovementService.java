@@ -298,6 +298,15 @@ public class StockMovementService {
      */
     @Transactional
     public StockMovement damage(DamageStockRequest req) {
+        return deductFromLocation(req, StockMovement.MovementType.DAMAGE.name());
+    }
+
+    @Transactional
+    public StockMovement deduct(DamageStockRequest req) {
+        return deductFromLocation(req, StockMovement.MovementType.ISSUE.name());
+    }
+
+    private StockMovement deductFromLocation(DamageStockRequest req, String movementType) {
         if (req.getQty() == null || req.getQty() <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than 0");
         }
@@ -316,7 +325,7 @@ public class StockMovementService {
                 location,
                 null,
                 req.getQty(),
-                StockMovement.MovementType.DAMAGE.name(),
+                movementType,
                 req.getRefDoc(),
                 req.getReason() != null ? req.getReason() : "Damaged / expired write-off",
                 req.getUserId()

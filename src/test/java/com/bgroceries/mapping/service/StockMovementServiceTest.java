@@ -25,6 +25,21 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class StockMovementServiceTest {
 
+    @Test void deductIssuesOnlySelectedLocationStockAcrossBatches() {
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(ambientProduct));
+        when(locationCodeRepository.findById("loc-store-1")).thenReturn(Optional.of(storeLoc));
+        StockOnHand first = new StockOnHand("soh-1", ambientProduct, storeLoc, "B1", null, 2);
+        StockOnHand second = new StockOnHand("soh-2", ambientProduct, storeLoc, "B2", null, 3);
+        when(stockOnHandRepository.findForUpdateByProductAndLocationAndBatch("prod-1", "loc-store-1", null)).thenReturn(Optional.empty());
+        when(stockOnHandRepository.findForUpdateByProductAndLocation("prod-1", "loc-store-1"))
+                .thenReturn(java.util.List.of(first, second));
+        when(stockMovementRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+        DamageStockRequest req = new DamageStockRequest(); req.setProductId("prod-1"); req.setLocationId("loc-store-1"); req.setQty(4);
+        StockMovement movement = stockMovementService.deduct(req);
+        assertEquals("ISSUE", movement.getType()); assertEquals(4, movement.getQty());
+        assertEquals(1, first.getQty() + second.getQty()); assertSame(storeLoc, movement.getFromLocation()); assertNull(movement.getToLocation());
+    }
+
     @Mock
     private StockOnHandRepository stockOnHandRepository;
 

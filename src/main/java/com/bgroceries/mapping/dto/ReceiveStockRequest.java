@@ -5,6 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public class ReceiveStockRequest {
+    private String photoProofUrl;
+    public String getPhotoProofUrl() { return photoProofUrl; }
+    public void setPhotoProofUrl(String photoProofUrl) { this.photoProofUrl = photoProofUrl; }
     @NotBlank(message = "Product ID is required")
     private String productId;
 
