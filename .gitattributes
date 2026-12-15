@@ -1,0 +1,3 @@
+# Preserve Linux deployment file line endings when checked out on Windows.
+deploy/ubuntu/* text eol=lf
+mvnw text eol=lf

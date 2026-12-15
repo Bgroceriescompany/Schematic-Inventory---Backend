@@ -42,6 +42,21 @@ public class Product {
     @Column(name = "stock_qty")
     private Integer stockQty;
 
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "catalog_fields", columnDefinition = "jsonb")
+    private java.util.Map<String, Object> catalogFields;
+
+    @com.fasterxml.jackson.annotation.JsonAnyGetter
+    public java.util.Map<String, Object> catalogFields() {
+        return catalogFields == null ? java.util.Map.of() : catalogFields;
+    }
+
+    public void updateCatalogFields(java.util.Map<String, Object> fields) {
+        if (fields.isEmpty()) return;
+        if (catalogFields == null) catalogFields = new java.util.LinkedHashMap<>();
+        catalogFields.putAll(fields);
+    }
+
     @Column(name = "image", columnDefinition = "TEXT")
     private String image;
 

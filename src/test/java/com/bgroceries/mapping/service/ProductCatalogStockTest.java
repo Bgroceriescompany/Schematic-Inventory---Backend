@@ -12,7 +12,7 @@ class ProductCatalogStockTest {
     private final ProductRepository products = mock(ProductRepository.class);
     private final MappingService service = new MappingService(mock(ZoneRepository.class), mock(TableRepository.class),
             mock(FloorRepository.class), mock(BlockRepository.class), products, mock(SlotMappingRepository.class),
-            mock(LocationCodeRepository.class));
+            mock(LocationCodeRepository.class), mock(StockOnHandRepository.class), mock(StockMovementService.class));
 
     @Test
     void catalogCreationStartsAtZeroEvenWhenPayloadContainsStock() {

@@ -2,6 +2,7 @@ package com.bgroceries.mapping.config;
 
 import com.bgroceries.mapping.dto.ApiResponse;
 import com.bgroceries.mapping.dto.LoginResponse;
+import com.bgroceries.mapping.dto.ProductDeletionResult;
 import com.bgroceries.mapping.entity.User;
 import com.bgroceries.mapping.repository.LocationCodeRepository;
 import com.bgroceries.mapping.repository.UserRepository;
@@ -116,6 +117,10 @@ public class TelegramActivityAdvice extends RequestBodyAdviceAdapter implements 
                 name = displayName(login.getUser().getFullName(), login.getUser().getUsername());
             }
 
+            if (api.getData() instanceof ProductDeletionResult result) {
+                telegram.productDeletionSummary(name, result);
+                return body;
+            }
             Map<String, String> data = new LinkedHashMap<>();
             Object captured = servletRequest.getServletRequest().getAttribute(INPUT);
             if (captured instanceof Map<?, ?> input) input.forEach((key, value) -> data.put(key.toString(), value.toString()));
@@ -126,12 +131,17 @@ public class TelegramActivityAdvice extends RequestBodyAdviceAdapter implements 
                 if (vars instanceof Map<?, ?> paths && paths.get("id") != null) record = paths.get("id").toString();
             }
             String details = record.isBlank() ? "" : "Item = " + record;
+            if (api.getMessage() != null && api.getMessage().contains("automatically transferred to Receiving Stage")) details += "\n" + api.getMessage();
             String quantity = first(data, "qty", "quantity", "confirmedQty");
             if (!quantity.isBlank()) details += "\nQuantity = " + quantity;
             String count = data.getOrDefault("itemCount", "");
             if (!count.isBlank()) details += "\nItems = " + count;
             String reference = first(data, "refDoc");
             if (!reference.isBlank()) details += "\nReference = " + reference;
+            if (Set.of("transferBatch", "deductBatch").contains(handler) && parameter.getContainingClass().getSimpleName().equals("StockController")
+                    && api.getData() instanceof Collection<?> movements && !movements.isEmpty()) {
+                details = transferDetails(movements, reference);
+            }
             // Login/logout have no item or location. The actor always comes from server authentication.
             boolean authAction = handler.equals("login") || handler.equals("logout");
             String controller = parameter.getContainingClass().getSimpleName();
@@ -254,6 +264,28 @@ public class TelegramActivityAdvice extends RequestBodyAdviceAdapter implements 
         return result;
     }
 
+    private static String transferDetails(Collection<?> movements, String reference) {
+        Map<String, String> names = new LinkedHashMap<>();
+        Map<String, Long> quantities = new LinkedHashMap<>();
+        for (Object movement : movements) {
+            Map<String, String> row = snapshot(movement);
+            String name = first(row, "productName", "productNameEn", "product.nameEn", "productSku", "product.sku", "productId");
+            String sku = first(row, "productSku", "product.sku");
+            String key = first(row, "productId", "productSku", "product.sku");
+            if (key.isBlank()) key = name;
+            names.putIfAbsent(key, name + (sku.isBlank() || sku.equals(name) ? "" : " (" + sku + ")"));
+            quantities.merge(key, Long.parseLong(first(row, "qty", "quantity")), Long::sum);
+        }
+        StringBuilder details = new StringBuilder("Items = ").append(names.size());
+        int index = 1;
+        for (var item : names.entrySet()) {
+            details.append("\n").append(index++).append(". Item = ").append(item.getValue())
+                    .append(" — Quantity = ").append(quantities.get(item.getKey()));
+        }
+        if (!reference.isBlank()) details.append("\nReference = ").append(reference);
+        return details.toString();
+    }
+
     private static String first(Map<String, String> data, String... fields) {
         for (String field : fields) if (data.containsKey(field) && !data.get(field).isBlank()) return data.get(field);
         return "";
@@ -340,7 +372,7 @@ public class TelegramActivityAdvice extends RequestBodyAdviceAdapter implements 
             case "putAway", "confirmPutAway" -> "Put away stock";
             case "adjust" -> "Adjust stock";
             case "damage" -> "Record damaged stock";
-            case "deduct" -> "Deduct stock from location";
+            case "deduct", "deductBatch" -> "Deduct stock from location";
             case "createAuditPost" -> "Create audit post" + (data.containsKey("type") ? " (" + data.get("type") + ")" : "");
             default -> {
                 String resource = controller.replace("Controller", "").replace("Integrated", "").replace("Admin", "")

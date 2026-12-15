@@ -25,6 +25,8 @@ public class MappingService {
     private final ProductRepository productRepository;
     private final SlotMappingRepository slotMappingRepository;
     private final LocationCodeRepository locationCodeRepository;
+    private final StockOnHandRepository stockOnHandRepository;
+    private final StockMovementService stockMovementService;
 
     public MappingService(ZoneRepository zoneRepository,
                           TableRepository tableRepository,
@@ -32,7 +34,7 @@ public class MappingService {
                           BlockRepository blockRepository,
                           ProductRepository productRepository,
                           SlotMappingRepository slotMappingRepository,
-                          LocationCodeRepository locationCodeRepository) {
+                          LocationCodeRepository locationCodeRepository, StockOnHandRepository stockOnHandRepository, StockMovementService stockMovementService) {
         this.zoneRepository = zoneRepository;
         this.tableRepository = tableRepository;
         this.floorRepository = floorRepository;
@@ -40,6 +42,8 @@ public class MappingService {
         this.productRepository = productRepository;
         this.slotMappingRepository = slotMappingRepository;
         this.locationCodeRepository = locationCodeRepository;
+        this.stockOnHandRepository = stockOnHandRepository;
+        this.stockMovementService = stockMovementService;
     }
 
     private String uid() {
@@ -48,14 +52,16 @@ public class MappingService {
 
     @Transactional(readOnly = true)
     public MappingStateDto getState() {
+        var archived = locationCodeRepository.findAll().stream().filter(loc -> "DELETED".equals(loc.getStatus())).map(LocationCode::getCode).collect(java.util.stream.Collectors.toSet());
+        var hiddenBlocks = blockRepository.findAll().stream().filter(block -> archived.contains(block.getCode())).map(Block::getId).collect(java.util.stream.Collectors.toSet());
         return new MappingStateDto(
                 zoneRepository.findAll(),
                 tableRepository.findAll(),
                 floorRepository.findAll(),
-                blockRepository.findAll(),
+                blockRepository.findAll().stream().filter(block -> !hiddenBlocks.contains(block.getId())).toList(),
                 productRepository.findAll(),
-                slotMappingRepository.findAll(),
-                locationCodeRepository.findAll()
+                slotMappingRepository.findAll().stream().filter(link -> !hiddenBlocks.contains(link.getStoreBlockId()) && !hiddenBlocks.contains(link.getStockBlockId())).toList(),
+                locationCodeRepository.findAll().stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList()
         );
     }
 
@@ -331,7 +337,8 @@ public class MappingService {
             if (block.getCode() != null) locationCodeRepository.findByCodeIgnoreCase(block.getCode()).ifPresent(locations::add);
             if (block.getLocationCode() != null) locationCodeRepository.findByCodeIgnoreCase(block.getLocationCode()).ifPresent(locations::add);
         }
-        locationCodeRepository.deleteAll(locations);
+        for (LocationCode location : locations) prepareLocationDeletion(location);
+        locationCodeRepository.deleteAll(locations.stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList());
         slotMappingRepository.findByStoreBlockId(id).ifPresent(slotMappingRepository::delete);
         slotMappingRepository.findByStockBlockId(id).ifPresent(slotMappingRepository::delete);
         blockRepository.deleteById(id);
@@ -484,6 +491,7 @@ public class MappingService {
         if (req.getCategoryDesc() != null) p.setCategoryDesc(req.getCategoryDesc());
         if (req.getBarcode() != null) p.setBarcode(req.getBarcode());
         if (req.getPrice() != null) p.setPrice(req.getPrice());
+        p.updateCatalogFields(req.getCatalogFields());
         if (req.getUnit() != null) p.setUnit(req.getUnit());
         // Catalog edits must never overwrite the stock ledger (including stale form values).
         if (req.getId() == null || req.getId().isEmpty()) p.setStockQty(0);
@@ -999,15 +1007,15 @@ public class MappingService {
     // ==========================================
     @Transactional(readOnly = true)
     public List<LocationCode> getAllLocationCodes() {
-        return locationCodeRepository.findAll();
+        return locationCodeRepository.findAll().stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
     }
 
     @Transactional(readOnly = true)
     public List<LocationCode> getLocationCodesByArea(String area) {
         if (area == null || area.isBlank() || "ALL".equalsIgnoreCase(area)) {
-            return locationCodeRepository.findAll();
+            return locationCodeRepository.findAll().stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
         }
-        return locationCodeRepository.findByAreaOrderByCodeAsc(area);
+        return locationCodeRepository.findByAreaOrderByCodeAsc(area).stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -1026,7 +1034,7 @@ public class MappingService {
     @Transactional(readOnly = true)
     public List<LocationCode> searchLocationCodes(String query) {
         if (query == null || query.isBlank()) {
-            return locationCodeRepository.findAll();
+            return locationCodeRepository.findAll().stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
         }
         return locationCodeRepository.search(query.trim());
     }
@@ -1045,28 +1053,28 @@ public class MappingService {
 
     @Transactional(readOnly = true)
     public List<LocationCode> getMainStoreLocationCodes() {
-        return locationCodeRepository.findMainStoreLocations();
+        return locationCodeRepository.findMainStoreLocations().stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
     }
 
     @Transactional(readOnly = true)
     public List<LocationCode> getStockRoomLocationCodes() {
-        return locationCodeRepository.findStockRoomLocations();
+        return locationCodeRepository.findStockRoomLocations().stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
     }
 
     @Transactional(readOnly = true)
     public List<LocationCode> searchMainStoreLocationCodes(String query) {
         if (query == null || query.isBlank()) {
-            return locationCodeRepository.findMainStoreLocations();
+            return locationCodeRepository.findMainStoreLocations().stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
         }
-        return locationCodeRepository.searchMainStoreLocations(query.trim());
+        return locationCodeRepository.searchMainStoreLocations(query.trim()).stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
     }
 
     @Transactional(readOnly = true)
     public List<LocationCode> searchStockRoomLocationCodes(String query) {
         if (query == null || query.isBlank()) {
-            return locationCodeRepository.findStockRoomLocations();
+            return locationCodeRepository.findStockRoomLocations().stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
         }
-        return locationCodeRepository.searchStockRoomLocations(query.trim());
+        return locationCodeRepository.searchStockRoomLocations(query.trim()).stream().filter(loc -> !"DELETED".equals(loc.getStatus())).toList();
     }
 
     @Transactional
@@ -1111,10 +1119,36 @@ public class MappingService {
         return locationCodeRepository.save(loc);
     }
 
+    private void prepareLocationDeletion(LocationCode location) {
+        if ("DELETED".equals(location.getStatus())) return;
+        long transferred = stockMovementService.evacuateDeletedLocation(location);
+        if (transferred > 0) {
+            location.setStatus("DELETED");
+            location.setRemark("Deleted location " + location.getCode() + ": " + transferred + " units automatically transferred to Receiving Stage.");
+            locationCodeRepository.save(location);
+            return;
+        }
+        var balances = stockOnHandRepository.findForUpdateByLocationId(location.getId());
+        long quantity = balances.stream().filter(row -> row.getQty() != null).mapToLong(row -> row.getQty()).sum();
+        if (balances.stream().anyMatch(row -> row.getQty() == null || row.getQty() != 0)) {
+            throw new IllegalArgumentException("Cannot delete " + location.getCode() + ": it has stock balances (total " + quantity
+                    + "). Transfer or adjust its stock to zero first, or mark the location inactive.");
+        }
+        if (!balances.isEmpty()) {
+            stockOnHandRepository.deleteAll(balances);
+            stockOnHandRepository.flush();
+        }
+        location.setStatus("DELETED");
+        location.setRemark("Deleted location " + location.getCode() + ".");
+        locationCodeRepository.save(location);
+    }
+
     @Transactional
-    public void deleteLocationCode(String id) {
+    public String deleteLocationCode(String id) {
         LocationCode location = locationCodeRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Location not found"));
+        prepareLocationDeletion(location);
+        if ("DELETED".equals(location.getStatus())) return location.getRemark();
         java.util.Set<String> blockIds = new java.util.HashSet<>();
         if (location.getBlockId() != null && blockRepository.existsById(location.getBlockId())) blockIds.add(location.getBlockId());
         if (location.getCode() != null) {
@@ -1123,6 +1157,7 @@ public class MappingService {
         }
         for (String blockId : blockIds) deleteBlock(blockId);
         if (locationCodeRepository.existsById(id)) locationCodeRepository.deleteById(id);
+        return "Location deleted.";
     }
 
     @Transactional(readOnly = true)
@@ -1141,9 +1176,9 @@ public class MappingService {
     }
 
     @Transactional
-    public void deleteLocationCode(String id, String area) {
+    public String deleteLocationCode(String id, String area) {
         getLocationCodeById(id, area);
-        deleteLocationCode(id);
+        return deleteLocationCode(id);
     }
 
     @Transactional

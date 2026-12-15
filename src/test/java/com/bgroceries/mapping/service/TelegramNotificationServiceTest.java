@@ -23,6 +23,36 @@ class TelegramNotificationServiceTest {
 
     @AfterEach void close() { if (service != null) service.close(); }
 
+    @Test void longTransferDetailsAreSplitWithoutLosingProductsOrUnicode() {
+        String message = "Transfer products\n" + "📦 Item = Product — Quantity = 12\n".repeat(200) + "Reference = TRF-many";
+        for (int firstLimit : new int[] { 1000, 4000 }) {
+            var parts = TelegramNotificationService.activityParts(message, firstLimit);
+            assertTrue(parts.size() > 1);
+            assertEquals(message, String.join("", parts));
+            for (int i = 0; i < parts.size(); i++) {
+                assertTrue(parts.get(i).length() <= (i == 0 ? firstLimit : 4000));
+                assertFalse(Character.isHighSurrogate(parts.get(i).charAt(parts.get(i).length() - 1)));
+            }
+        }
+    }
+
+    @Test void allLongActivityPartsAreDeliveredInOrder() throws Exception {
+        var delivered = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        CountDownLatch sent = new CountDownLatch(1);
+        when(client.postForObject(anyString(), any(), eq(Map.class))).thenAnswer(call -> {
+            Map<?, ?> body = call.getArgument(1);
+            String part = body.get("text").toString(); delivered.add(part);
+            if (part.endsWith("Reference = FINAL-ITEM")) sent.countDown();
+            return Map.of("ok", true);
+        });
+        service = new TelegramNotificationService(properties, client, milliseconds -> {});
+        service.activity("Operator", "Transfer products", "WH → SR", "x".repeat(8500) + "\nReference = FINAL-ITEM", "");
+        assertTrue(sent.await(3, TimeUnit.SECONDS));
+        String combined = String.join("", delivered);
+        assertTrue(combined.contains("x".repeat(8500)));
+        assertTrue(combined.endsWith("Reference = FINAL-ITEM"));
+    }
+
     @Test void disabledOrIncompleteConfigurationDoesNotSend() {
         service = new TelegramNotificationService(new TelegramProperties(true, "", "chat", true, properties.timezone()), client);
         service.activity("User", "Login", "", "", "");
@@ -130,5 +160,45 @@ class TelegramNotificationServiceTest {
         });
         service.activity("TEST", "Create product", "", "", "");
         assertTrue(paced.await(3, TimeUnit.SECONDS));
+    }
+
+    @Test void longBulkDeletionUsesOneDocumentWithEveryName() throws Exception {
+        CountDownLatch sent = new CountDownLatch(1);
+        var deleted = new java.util.ArrayList<com.bgroceries.mapping.dto.ProductDeletionResult.Item>();
+        for (int i = 0; i < 200; i++) deleted.add(new com.bgroceries.mapping.dto.ProductDeletionResult.Item("id" + i, "SKU" + i, "Product name " + i, ""));
+        when(client.postForObject(anyString(), any(), eq(Map.class))).thenAnswer(call -> {
+            assertTrue(call.<String>getArgument(0).endsWith("/sendDocument"));
+            HttpEntity<?> entity = call.getArgument(1);
+            MultiValueMap<?, ?> parts = (MultiValueMap<?, ?>) entity.getBody();
+            assertTrue(((java.util.List<?>) parts.get("caption")).get(0).toString().contains("Deleted product records = 200"));
+            var file = (org.springframework.core.io.ByteArrayResource) ((java.util.List<?>) parts.get("document")).get(0);
+            String contents = new String(file.getByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(contents.contains("Product name 0 [SKU0]"));
+            assertTrue(contents.contains("Product name 199 [SKU199]"));
+            sent.countDown(); return Map.of("ok", true);
+        });
+        service = new TelegramNotificationService(properties, client);
+        service.productDeletionSummary("Operator", new com.bgroceries.mapping.dto.ProductDeletionResult(deleted, java.util.List.of()));
+        assertTrue(sent.await(3, TimeUnit.SECONDS));
+        verify(client, times(1)).postForObject(anyString(), any(), eq(Map.class));
+    }
+
+    @Test void smallBulkDeletionUsesOneTextIncludingFailures() throws Exception {
+        CountDownLatch sent = new CountDownLatch(1);
+        var deleted = new com.bgroceries.mapping.dto.ProductDeletionResult.Item("a", "A", "Coffee", "");
+        var failed = new com.bgroceries.mapping.dto.ProductDeletionResult.Item("b", "B", "Tea", "failed");
+        when(client.postForObject(anyString(), any(), eq(Map.class))).thenAnswer(call -> {
+            assertTrue(call.<String>getArgument(0).endsWith("/sendMessage"));
+            Map<?, ?> body = call.getArgument(1);
+            String text = body.get("text").toString();
+            assertTrue(text.contains("Deleted product records = 1"));
+            assertTrue(text.contains("Coffee [A] — 1 product record"));
+            assertTrue(text.contains("Not deleted: Tea [B]"));
+            sent.countDown(); return Map.of("ok", true);
+        });
+        service = new TelegramNotificationService(properties, client);
+        service.productDeletionSummary("Operator", new com.bgroceries.mapping.dto.ProductDeletionResult(java.util.List.of(deleted), java.util.List.of(failed)));
+        assertTrue(sent.await(3, TimeUnit.SECONDS));
+        verify(client, times(1)).postForObject(anyString(), any(), eq(Map.class));
     }
 }

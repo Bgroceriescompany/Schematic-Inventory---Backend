@@ -26,7 +26,7 @@ class FreshDatabaseMigrationTest {
             try {
                 var flyway = Flyway.configure().dataSource(url, user, password)
                         .schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
-                assertEquals(12, flyway.migrate().migrationsExecuted);
+                assertEquals(13, flyway.migrate().migrationsExecuted);
                 assertEquals(0, flyway.migrate().migrationsExecuted);
                 // Exercise Hibernate schema updates, MVC, security and administrator
                 // bootstrap too: successful SQL migrations alone do not prove startup.
@@ -35,7 +35,7 @@ class FreshDatabaseMigrationTest {
                                 "--spring.datasource.url=" + url + "?currentSchema=" + schema,
                                 "--spring.datasource.username=" + user,
                                 "--spring.datasource.password=" + password,
-                                "--server.port=0", "--app.server.nio2=true",
+                                "--server.port=0", "--app.server.nio2=true", "--telegram.enabled=false",
                                 "--JWT_SECRET=" + UUID.randomUUID() + UUID.randomUUID(),
                                 "--FRONTEND_ORIGINS=http://localhost:8085",
                                 "--BOOTSTRAP_ADMIN_PASSWORD=Disposable-test-password-only")) {
@@ -44,6 +44,7 @@ class FreshDatabaseMigrationTest {
                     assertTrue(admin.isMustChangePassword());
                     assertEquals(5, admin.getSessionTimeoutMinutes());
                     verifyAccountSessions(app, statement, schema);
+                    verifySafeImport(app);
                 }
                 try (var result = statement.executeQuery("SELECT count(*) FROM " + schema +
                         ".location_code_registry WHERE id IN ('loc-receiving-stage', 'loc-damage')")) {
@@ -101,6 +102,37 @@ class FreshDatabaseMigrationTest {
     }
 
     private record TestResponse(int statusCode, String body) {}
+
+    private void verifySafeImport(org.springframework.context.ConfigurableApplicationContext app) throws Exception {
+        var context = (org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext) app;
+        String base = "http://localhost:" + context.getWebServer().getPort();
+        var mapper = app.getBean(com.fasterxml.jackson.databind.ObjectMapper.class);
+        var login = send(base, "/api/auth/login", "POST", null,
+                "{\"username\":\"admin\",\"password\":\"Disposable-test-password-only\"}");
+        String token = mapper.readTree(login.body()).path("data").path("token").asText();
+        var location = send(base, "/api/locations/main-store", "POST", token,
+                "{\"area\":\"STORE\",\"code\":\"MAIN-STORE\",\"status\":\"ACTIVE\"}");
+        assertEquals(200, location.statusCode(), location.body());
+        String path = "/api/admin/products/safe-import/confirm";
+        String rice = """
+                {"product":{"code":"QA-RICE","name":"Rice","uom":"G","barCode":"000101"},"qty":1250,"reference":"QA-1"}
+                """.trim();
+        String tea = """
+                {"product":{"code":"QA-TEA","name":"Tea","uom":"BOX","barCode":"000102"},"qty":3,"reference":"QA-2"}
+                """.trim();
+        var repo = app.getBean(com.bgroceries.mapping.repository.ProductRepository.class);
+        // Force the second insert to fail after the first receipt has been posted in the transaction.
+        assertTrue(send(base, path, "POST", token, "[" + rice + "," + tea.replace("QA-TEA","T".repeat(101)) + "]").statusCode() >= 400);
+        assertFalse(repo.existsBySku("QA-RICE"));
+        String batch = "[" + rice + "," + tea + "]";
+        var saved = send(base, path, "POST", token, batch);
+        assertEquals(200, saved.statusCode(), saved.body());
+        assertEquals(2, mapper.readTree(saved.body()).path("data").asInt());
+        assertEquals(400, send(base, path, "POST", token, batch).statusCode());
+        var product = repo.findBySku("QA-RICE").orElseThrow();
+        assertEquals("MAIN-STORE", product.getMainStoreLocationCode());
+        assertEquals(1250, product.getStockQty());
+    }
 
     private TestResponse send(String base,
             String path, String method, String token, String body) throws Exception {

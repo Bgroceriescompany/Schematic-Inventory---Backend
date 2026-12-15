@@ -214,6 +214,7 @@ public class CycleCountService {
      * Manager approval: creates ADJUST movements with reason and updates stock ledger.
      */
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@stockDocumentAccess.canApproveCount(#p0)")
     public CycleCountSessionDto approveSession(String sessionId, String approvedBy, String notes) {
         CountSession session = getSessionOrThrow(sessionId);
         if ("APPROVED".equalsIgnoreCase(session.getStatus())) {

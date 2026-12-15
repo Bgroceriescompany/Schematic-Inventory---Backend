@@ -2,12 +2,15 @@ package com.bgroceries.mapping.controller;
 
 import com.bgroceries.mapping.dto.ApiResponse;
 import com.bgroceries.mapping.dto.SaveProductRequest;
+import com.bgroceries.mapping.dto.ProductDeletionResult;
 import com.bgroceries.mapping.entity.Product;
 import com.bgroceries.mapping.service.MappingService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 
 @RestController
 @RequestMapping({"/api/products", "/api/admin/products"})
@@ -90,6 +93,27 @@ public class ProductController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
         }
+    }
+
+    @DeleteMapping("/bulk")
+    public ResponseEntity<ApiResponse<ProductDeletionResult>> deleteProducts(@RequestBody List<String> ids) {
+        if (ids == null || ids.isEmpty() || ids.stream().anyMatch(id -> id == null || id.isBlank())) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Select valid product IDs to delete"));
+        }
+        var deleted = new ArrayList<ProductDeletionResult.Item>();
+        var failed = new ArrayList<ProductDeletionResult.Item>();
+        for (String id : new LinkedHashSet<>(ids)) {
+            Product product = null;
+            try {
+                product = mappingService.getProductById(id);
+                mappingService.deleteProduct(id);
+                deleted.add(new ProductDeletionResult.Item(id, product.getSku(), product.getNameEn(), ""));
+            } catch (Exception error) {
+                failed.add(new ProductDeletionResult.Item(id, product == null ? "" : product.getSku(),
+                        product == null ? id : product.getNameEn(), "Could not delete product"));
+            }
+        }
+        return ResponseEntity.ok(ApiResponse.ok(new ProductDeletionResult(deleted, failed)));
     }
 
     @DeleteMapping("/{id}")

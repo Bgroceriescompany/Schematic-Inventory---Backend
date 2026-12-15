@@ -124,3 +124,22 @@ Remove-Item Env:TELEGRAM_LIVE_TEST
 
 Telegram API: https://core.telegram.org/bots/api#sendmessage and
 https://core.telegram.org/bots/api#sendphoto .
+
+For the full alert matrix, opt in separately:
+
+```powershell
+$env:TELEGRAM_ALL_ALERTS_LIVE_TEST='true'
+$env:TELEGRAM_LIVE_TEST='true'
+.\mvnw.cmd "-Dmaven.repo.local=$env:USERPROFILE\.m2\repository" "-Dtest=TelegramNotificationServiceTest,TelegramActivityAdviceTest,TelegramLiveDeliveryTest,TelegramAllAlertsLiveTest" test
+Remove-Item Env:TELEGRAM_ALL_ALERTS_LIVE_TEST
+Remove-Item Env:TELEGRAM_LIVE_TEST
+```
+
+This sends many clearly labeled test messages and takes several minutes because group
+traffic is paced. It discovers mutation handlers, simulates successful responses through
+the real notification advice, checks that reads and failed responses stay quiet, and sends
+each distinct action label through the actual Telegram sender. It also checks bulk deletion
+text/document delivery and a long batch message split across two messages. The existing
+live delivery test covers text and uploaded photos. No database mutation handler is invoked:
+this verifies notification preparation and delivery, not deployed business transactions.
+The handler and delivery report is saved as `telegram-all-alerts-verification.tsv`.

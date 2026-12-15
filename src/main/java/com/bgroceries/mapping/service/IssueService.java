@@ -57,6 +57,7 @@ public class IssueService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@stockDocumentAccess.canIssue(#p0)")
     public IssueRequest issueProducts(String id, String issuedBy) {
         IssueRequest issue = issueRequestRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Issue request not found: " + id));

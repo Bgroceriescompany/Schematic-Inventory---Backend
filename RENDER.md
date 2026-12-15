@@ -37,6 +37,18 @@ selects Docker, configures `/health`, and generates JWT_SECRET automatically. Su
 prompted Neon password, frontend origin and bootstrap password. A Blueprint does not
 automatically repair environment variables on an unrelated existing Web Service.
 
+## Telegram notifications on Render
+
+If Telegram settings are stored as Render Secret Files, set the environment variable
+`SPRING_CONFIG_IMPORT=optional:configtree:/etc/secrets/` and redeploy. Spring Boot then
+reads each filename as a configuration key and its contents as the value. A secret
+file named `TELEGRAM_ENABLED` must contain only `true`, not `TELEGRAM_ENABLED=true`.
+The other files are `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`,
+`TELEGRAM_ACTIVITY_ENABLED` (`true`), and `TELEGRAM_TIMEZONE` (`Asia/Bangkok`).
+Alternatively, configure these five keys directly under Environment Variables.
+Do not commit tokens or copy them into frontend settings. Confirm startup logs say
+`Telegram activity notifications enabled`, then verify a login/logout alert.
+
 ## Local Neon startup
 
 Run `./start-neon.ps1`. Credentials are read from the ignored `.env.neon.properties` file.

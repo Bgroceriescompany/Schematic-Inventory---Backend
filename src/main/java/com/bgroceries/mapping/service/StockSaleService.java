@@ -45,6 +45,7 @@ public class StockSaleService {
      * Enforces non-negative stock guards.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @org.springframework.security.access.prepost.PreAuthorize("@stockLocationAccess.canManageArea('STORE')")
     public SaleOrderResponse processSale(SaleStockRequest req) {
         if (req.getRefDoc() == null || req.getRefDoc().trim().isEmpty()) {
             req.setRefDoc("SALE-" + System.currentTimeMillis());

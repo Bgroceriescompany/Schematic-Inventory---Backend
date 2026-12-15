@@ -57,6 +57,7 @@ public class TransferService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@stockDocumentAccess.canTransfer(#p0)")
     public TransferOrder shipTransfer(String id, String shippedBy) {
         TransferOrder transfer = transferOrderRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Transfer order not found: " + id));
@@ -99,6 +100,7 @@ public class TransferService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@stockDocumentAccess.canTransfer(#p0)")
     public TransferOrder receiveTransfer(String id, String receivedBy) {
         TransferOrder transfer = transferOrderRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Transfer order not found: " + id));

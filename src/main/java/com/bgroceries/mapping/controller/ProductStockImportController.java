@@ -20,4 +20,23 @@ public class ProductStockImportController {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
         }
     }
+
+    @PostMapping("/safe-import/confirm")
+    public ResponseEntity<ApiResponse<Integer>> confirmNewProducts(@RequestBody java.util.List<ProductStockImportService.ImportRow> rows) {
+        try {
+            return ResponseEntity.ok(ApiResponse.ok(service.confirmNewProducts(rows)));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
+    @PostMapping("/import-stock/main-store/{code}")
+    public ResponseEntity<ApiResponse<Product>> importMainStore(
+            @PathVariable String code, @RequestBody ProductStockImportService.ImportRow row) {
+        try {
+            return ResponseEntity.ok(ApiResponse.ok(service.importMainStore(row, code)));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
 }

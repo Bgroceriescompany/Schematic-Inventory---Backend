@@ -9,7 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("railway")
+@Profile({"railway", "ubuntu"})
 public class ProductionAdminInitializer implements CommandLineRunner {
     private final UserRepository users;
     private final PasswordEncoder encoder;

@@ -119,6 +119,18 @@ public class StockController {
         }
     }
 
+    @PostMapping("/deduct/batch")
+    public ResponseEntity<ApiResponse<java.util.List<StockMovementDto>>> deductBatch(
+            @RequestBody java.util.List<DamageStockRequest> requests,
+            @RequestParam(defaultValue = "false") boolean writeOff) {
+        try {
+            var result = stockMovementService.deductBatch(requests, writeOff).stream().map(StockMovementDto::fromEntity).toList();
+            return ResponseEntity.ok(ApiResponse.ok("All products deducted successfully", result));
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(error.getMessage()));
+        }
+    }
+
     @PostMapping("/deduct")
     public ResponseEntity<ApiResponse<StockMovementDto>> deduct(@Valid @RequestBody DamageStockRequest req) {
         try {

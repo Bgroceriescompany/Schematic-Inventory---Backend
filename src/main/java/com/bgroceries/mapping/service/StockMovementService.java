@@ -12,6 +12,7 @@ import com.bgroceries.mapping.repository.StockOnHandRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -40,6 +41,7 @@ public class StockMovementService {
      * RECEIVE: Incoming stock from external supplier or initial load into a location.
      */
     @Transactional
+    @PreAuthorize("@stockLocationAccess.canManage(#p0.locationId)")
     public StockMovement receive(ReceiveStockRequest req) {
         if (req.getQty() == null || req.getQty() <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than 0");
@@ -104,6 +106,7 @@ public class StockMovementService {
      * PUTAWAY: Moving received goods from receiving/staging to a target store shelf or warehouse rack.
      */
     @Transactional
+    @PreAuthorize("@stockLocationAccess.canTransfer(#p0.fromLocationId, #p0.toLocationId)")
     public StockMovement putAway(PutAwayStockRequest req) {
         TransferStockRequest transfer = new TransferStockRequest();
         transfer.setProductId(req.getProductId());
@@ -121,6 +124,7 @@ public class StockMovementService {
      * TRANSFER / REPLENISH: Moving stock between locations (e.g. Stock Room -> Main Store shelf).
      */
     @Transactional
+    @PreAuthorize("@stockLocationAccess.canTransfer(#p0.fromLocationId, #p0.toLocationId)")
     public StockMovement transfer(TransferStockRequest req) {
         String type = req.getType().trim().toUpperCase();
         if (!"TRANSFER".equals(type) && !"REPLENISH".equals(type)) {
@@ -130,6 +134,7 @@ public class StockMovementService {
     }
 
     @Transactional
+    @PreAuthorize("@stockLocationAccess.canTransferBatch(#p0)")
     public java.util.List<StockMovement> transferBatch(java.util.List<TransferStockRequest> requests) {
         if (requests == null || requests.isEmpty() || requests.size() > 200) {
             throw new IllegalArgumentException("Select between 1 and 200 products");
@@ -250,6 +255,7 @@ public class StockMovementService {
      * ADJUST: Cycle count or manual discrepancy correction at a location.
      */
     @Transactional
+    @PreAuthorize("@stockLocationAccess.canManage(#p0.locationId)")
     public StockMovement adjust(AdjustStockRequest req) {
         if (req.getNewQty() == null || req.getNewQty() < 0) {
             throw new IllegalArgumentException("New quantity cannot be negative");
@@ -297,13 +303,55 @@ public class StockMovementService {
      * DAMAGE: Write-off damaged, spoiled, or expired goods.
      */
     @Transactional
+    @PreAuthorize("@stockLocationAccess.canDeduct(#p0.locationId)")
     public StockMovement damage(DamageStockRequest req) {
         return deductFromLocation(req, StockMovement.MovementType.DAMAGE.name());
     }
 
     @Transactional
+    @PreAuthorize("@stockLocationAccess.canDeduct(#p0.locationId)")
     public StockMovement deduct(DamageStockRequest req) {
         return deductFromLocation(req, StockMovement.MovementType.ISSUE.name());
+    }
+
+    @Transactional
+    @PreAuthorize("@stockLocationAccess.canDeductBatch(#p0)")
+    public java.util.List<StockMovement> deductBatch(java.util.List<DamageStockRequest> requests, boolean writeOff) {
+        if (requests == null || requests.isEmpty() || requests.size() > 200) throw new IllegalArgumentException("Select between 1 and 200 products");
+        var first = requests.get(0);
+        if (first == null || first.getRefDoc() == null || first.getRefDoc().isBlank()) throw new IllegalArgumentException("A deduction reference is required");
+        var ids = new java.util.HashSet<String>();
+        for (var req : requests) {
+            if (req == null || req.getProductId() == null || req.getProductId().isBlank() || !ids.add(req.getProductId())
+                    || req.getQty() == null || req.getQty() <= 0 || req.getBatchNo() != null
+                    || !java.util.Objects.equals(first.getLocationId(), req.getLocationId())
+                    || !first.getRefDoc().equals(req.getRefDoc())) throw new IllegalArgumentException("Use unique products, positive whole quantities, one location and one reference");
+        }
+        var location = getLocationOrThrow(first.getLocationId());
+        validateLocationActive(location, "Source");
+        var ordered = requests.stream().sorted(java.util.Comparator.comparing(DamageStockRequest::getProductId)).toList();
+        var locked = new java.util.LinkedHashMap<String, Product>();
+        ordered.forEach(req -> locked.put(req.getProductId(), getProductOrThrow(req.getProductId())));
+        if (locked.values().stream().map(Product::getId).distinct().count() != requests.size()) throw new IllegalArgumentException("Duplicate products are not allowed");
+        String type = writeOff ? "DAMAGE" : "ISSUE";
+        var previous = stockMovementRepository.findByRefDoc(first.getRefDoc());
+        if (!previous.isEmpty()) {
+            boolean same = previous.size() == ordered.size() && ordered.stream().allMatch(req -> previous.stream().anyMatch(m ->
+                    type.equals(m.getType()) && m.getProduct().getId().equals(locked.get(req.getProductId()).getId())
+                    && m.getFromLocation().getId().equals(location.getId()) && java.util.Objects.equals(m.getQty(), req.getQty())));
+            if (!same) throw new IllegalArgumentException("This reference was already used for a different deduction");
+            return previous;
+        }
+        // Check and lock every line before changing any stock. The transaction also rolls back write failures.
+        for (var req : ordered) {
+            var product = locked.get(req.getProductId());
+            long available = stockOnHandRepository.findForUpdateByProductAndLocation(product.getId(), location.getId())
+                    .stream().mapToLong(row -> row.getQty() == null ? 0 : row.getQty()).sum();
+            if (req.getQty() > available) throw new IllegalArgumentException("Insufficient stock for " + product.getSku() + ": " + available + " available at this location");
+        }
+        var result = new java.util.ArrayList<StockMovement>();
+        for (var req : ordered) result.add(deductFromLocation(req, type));
+        return result;
     }
 
     private StockMovement deductFromLocation(DamageStockRequest req, String movementType) {
@@ -424,6 +472,41 @@ public class StockMovementService {
             stockOnHandRepository.save(soh);
             remaining -= take;
         }
+    }
+
+    @Transactional
+    @PreAuthorize("@stockLocationAccess.canManage(#p0.id)")
+    public long evacuateDeletedLocation(LocationCode source) {
+        var rows = stockOnHandRepository.findForUpdateByLocationId(source.getId());
+        if (rows.stream().anyMatch(row -> row.getQty() == null || row.getQty() < 0)) throw new IllegalArgumentException("Resolve invalid stock balances before deleting this location.");
+        if (rows.stream().noneMatch(row -> row.getQty() > 0)) return 0;
+        if ("RECEIVING".equals(flowArea(source))) throw new IllegalArgumentException("Receiving Stage cannot be deleted while it holds stock.");
+        LocationCode target = locationCodeRepository.findById("loc-staging-rcv")
+                .or(() -> locationCodeRepository.findByCode("BG01-SR-RCV-A-B01-A"))
+                .or(() -> locationCodeRepository.findByCode("RECEIVING-STAGE"))
+                .orElseThrow(() -> new IllegalArgumentException("Receiving Stage is missing. Create it before deleting an occupied location."));
+        validateLocationActive(target, "Receiving Stage");
+        long total = 0;
+        Object principal = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication() == null ? null
+                : org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        String actor = principal instanceof com.bgroceries.mapping.entity.User user ? String.valueOf(user.getId()) : null;
+        for (var row : rows) {
+            if (row.getQty() == 0) continue;
+            var destination = getOrCreateStockOnHand(row.getProduct(), target, row.getBatchNo(), row.getExpiryDate());
+            if (!java.util.Objects.equals(destination.getExpiryDate(), row.getExpiryDate())) throw new IllegalArgumentException("Receiving Stage has a conflicting expiry for this batch. Resolve it before deleting.");
+            int qty = row.getQty();
+            destination.setQty(Math.addExact(destination.getQty(), qty));
+            destination.setUpdatedAt(LocalDateTime.now());
+            stockOnHandRepository.save(destination);
+            row.setQty(0); row.setUpdatedAt(LocalDateTime.now()); stockOnHandRepository.save(row);
+            var movement = new StockMovement(generateMovementId(), row.getProduct(), source, target, qty, "TRANSFER",
+                    "DELETE-LOCATION-" + source.getId(), "Delete location: products automatically transferred to Receiving Stage from " + source.getCode(), actor);
+            movement.setBatchNo(row.getBatchNo()); movement.setExpiryDate(row.getExpiryDate());
+            stockMovementRepository.save(movement);
+            total += qty;
+        }
+        stockOnHandRepository.flush();
+        return total;
     }
 
     private String flowArea(LocationCode location) {

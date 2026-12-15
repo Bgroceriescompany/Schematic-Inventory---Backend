@@ -84,8 +84,10 @@ public class MainStoreLocationController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteMainStoreLocation(@PathVariable String id) {
         try {
-            mappingService.deleteLocationCode(id, "STORE");
-            return ResponseEntity.ok(ApiResponse.ok("Main Store location code deleted successfully", null));
+            String result = mappingService.deleteLocationCode(id, "STORE");
+            return ResponseEntity.ok(ApiResponse.ok(result, null));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            return ResponseEntity.status(409).body(ApiResponse.error("This location is referenced by stock or transaction history. Move any stock first, then mark the location inactive to preserve its history."));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Failed to delete Main Store location code: " + e.getMessage()));
         }

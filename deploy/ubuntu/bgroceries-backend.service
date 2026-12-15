@@ -1,0 +1,28 @@
+[Unit]
+Description=B Groceries Mapping API
+Wants=network-online.target
+After=network-online.target postgresql.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=bgroceries
+Group=bgroceries
+WorkingDirectory=/var/lib/bgroceries
+EnvironmentFile=/etc/bgroceries/backend.env
+ExecStart=/usr/bin/java -Xms256m -Xmx1024m -jar /opt/bgroceries/backend/current.jar
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+SuccessExitStatus=143
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/bgroceries
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

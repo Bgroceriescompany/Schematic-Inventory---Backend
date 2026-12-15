@@ -1,6 +1,20 @@
 package com.bgroceries.mapping.dto;
 
 public class SaveProductRequest {
+    private static final java.util.Set<String> CATALOG_KEYS = java.util.Set.of(
+            "brand", "supplier", "country", "partNumber", "averageCost", "standardCost", "createDate",
+            "onPo", "onSo", "onCon", "availableStock", "serial", "expire", "expiryDate", "allowDiscount",
+            "tax", "outOfStock", "favorite", "useKiosk");
+    private final java.util.Map<String, Object> catalogFields = new java.util.LinkedHashMap<>();
+
+    @com.fasterxml.jackson.annotation.JsonAnySetter
+    public void readCatalogField(String key, Object value) {
+        if (CATALOG_KEYS.contains(key) && (value == null || value instanceof Number
+                || value instanceof String || value instanceof Boolean)) catalogFields.put(key, value);
+    }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public java.util.Map<String, Object> getCatalogFields() { return catalogFields; }
     private String id;
     private String sku;
     private String code;
@@ -85,7 +99,10 @@ public class SaveProductRequest {
     public void setCategoryDesc(String categoryDesc) { this.categoryDesc = categoryDesc; }
 
     public String getProductGroup() { return productGroup; }
-    public void setProductGroup(String productGroup) { this.productGroup = productGroup; }
+    public void setProductGroup(String productGroup) {
+        this.productGroup = productGroup;
+        catalogFields.put("productGroup", productGroup);
+    }
 
     public String getBarcode() {
         if (barcode != null && !barcode.trim().isEmpty()) return barcode.trim();

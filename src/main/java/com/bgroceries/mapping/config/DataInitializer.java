@@ -9,7 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
-@org.springframework.context.annotation.Profile("!railway")
+@org.springframework.context.annotation.Profile("!railway & !ubuntu")
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;

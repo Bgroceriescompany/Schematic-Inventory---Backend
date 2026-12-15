@@ -96,6 +96,27 @@ class TelegramActivityAdviceTest {
         verify(telegram).activity(anyString(), eq("Delete product"), eq(""), contains("P1"), eq(""));
     }
 
+    @Test void batchTransferListsEveryProductAndCombinesStockBatches() throws Exception {
+        Product first = new Product(); first.setId("P1"); first.setSku("SKU1"); first.setNameEn("Spray Shoes");
+        Product second = new Product(); second.setId("P2"); second.setSku("SKU2"); second.setNameEn("Green Tea");
+        LocationCode from = new WarehouseLocationCode(); from.setCode("WH-01");
+        LocationCode to = new StockRoomLocationCode(); to.setCode("SR-02");
+        var movements = new java.util.ArrayList<StockMovement>();
+        for (int n = 0; n < 3; n++) {
+            StockMovement movement = new StockMovement(); movement.setId("MOV" + n);
+            movement.setProduct(n < 2 ? first : second); movement.setQty(n + 1);
+            movement.setFromLocation(from); movement.setToLocation(to); movement.setRefDoc("TRF-many");
+            movements.add(movement);
+        }
+        when(stock.transferBatch(any())).thenReturn(movements);
+        mvc.perform(post("/api/stock/transfer/batch").contentType(MediaType.APPLICATION_JSON)
+                .content("[{\"productId\":\"P1\",\"fromLocationId\":\"L1\",\"toLocationId\":\"L2\",\"qty\":3},{\"productId\":\"P2\",\"fromLocationId\":\"L1\",\"toLocationId\":\"L2\",\"qty\":3}]"))
+                .andExpect(status().isOk());
+        verify(telegram).activity(eq("Store Operator (operator)"), eq("Transfer products"),
+                eq("Warehouse (WH-01) → Stock room (SR-02)"),
+                eq("Items = 2\n1. Item = Spray Shoes (SKU1) — Quantity = 3\n2. Item = Green Tea (SKU2) — Quantity = 3\nReference = TRF-many"), eq(""));
+    }
+
     @Test void transferIncludesRouteQuantityAndUploadedProofWithoutTrustingUserId() throws Exception {
         StockMovement movement = new StockMovement(); movement.setId("MOV1"); movement.setQty(5);
         LocationCode from = new WarehouseLocationCode(); from.setCode("WH-01"); movement.setFromLocation(from);
@@ -144,7 +165,11 @@ class TelegramActivityAdviceTest {
     }
 
     @Test void batchTransferSendsOneSummaryWithItemCount() throws Exception {
-        when(stock.transferBatch(anyList())).thenReturn(List.of(new StockMovement(), new StockMovement()));
+        Product first = new Product(); first.setId("P1"); first.setNameEn("First product");
+        Product second = new Product(); second.setId("P2"); second.setNameEn("Second product");
+        StockMovement one = new StockMovement(); one.setProduct(first); one.setQty(2);
+        StockMovement two = new StockMovement(); two.setProduct(second); two.setQty(3);
+        when(stock.transferBatch(anyList())).thenReturn(List.of(one, two));
         mvc.perform(post("/api/stock/transfer/batch").contentType(MediaType.APPLICATION_JSON)
                 .content("[{\"productId\":\"P1\",\"fromLocationId\":\"WH-01\",\"toLocationId\":\"SR-01\",\"qty\":2},{\"productId\":\"P2\",\"qty\":3}]"))
                 .andExpect(status().isOk());
@@ -311,5 +336,28 @@ class TelegramActivityAdviceTest {
         verify(telegram).activity(anyString(), eq("Update role permissions"), eq(""), contains("Warehouse: READ → MODIFY"), eq(""));
         verify(telegram).activity(anyString(), eq("Delete role"), eq(""), contains("WAREHOUSE_STAFF"), eq(""));
         verify(telegram, times(3)).activity(anyString(), anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test void bulkProductDeletionSendsOneAccurateSummary() throws Exception {
+        when(mapping.getProductById("a")).thenReturn(new Product("a", "SKU-A", "Coffee", "Coffee"));
+        when(mapping.getProductById("b")).thenReturn(new Product("b", "SKU-B", "Tea", "Tea"));
+        doThrow(new IllegalArgumentException("In use")).when(mapping).deleteProduct("b");
+        mvc.perform(delete("/api/admin/products/bulk").contentType(MediaType.APPLICATION_JSON)
+                .content("[\"a\",\"b\",\"a\"]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deletedCount").value(1))
+                .andExpect(jsonPath("$.data.failedCount").value(1))
+                .andExpect(jsonPath("$.data.deleted[0].name").value("Coffee"));
+        verify(mapping, times(1)).deleteProduct("a");
+        verify(telegram, times(1)).productDeletionSummary(eq("Store Operator (operator)"), argThat(result ->
+                result.deleted().size() == 1 && result.failed().size() == 1
+                && result.deleted().get(0).name().equals("Coffee") && result.failed().get(0).name().equals("Tea")));
+        verifyNoMoreInteractions(telegram);
+    }
+
+    @Test void invalidBulkProductIdsDoNotDeleteOrNotify() throws Exception {
+        mvc.perform(delete("/api/admin/products/bulk").contentType(MediaType.APPLICATION_JSON).content("[\"a\",null]"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(mapping, telegram);
     }
 }

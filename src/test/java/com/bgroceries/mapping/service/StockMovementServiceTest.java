@@ -331,4 +331,39 @@ public class StockMovementServiceTest {
         assertThrows(IllegalArgumentException.class, () -> stockMovementService.transferBatch(java.util.List.of(transferRequest(1, null), second)));
         verifyNoInteractions(stockOnHandRepository, stockMovementRepository);
     }
+
+    private DamageStockRequest batchRequest(String product, int qty) {
+        var request = new DamageStockRequest(); request.setProductId(product); request.setLocationId("loc-store-1"); request.setQty(qty); request.setRefDoc("DED-BATCH-TEST"); return request;
+    }
+
+    @Test void batchDeductionChecksEveryProductBeforeAnyWrite() {
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(ambientProduct));
+        when(productRepository.findById("prod-2")).thenReturn(Optional.of(frozenProduct));
+        when(locationCodeRepository.findById("loc-store-1")).thenReturn(Optional.of(storeLoc));
+        var first = new StockOnHand("s1", ambientProduct, storeLoc, null, null, 5);
+        var second = new StockOnHand("s2", frozenProduct, storeLoc, null, null, 1);
+        when(stockOnHandRepository.findForUpdateByProductAndLocation("prod-1", "loc-store-1")).thenReturn(java.util.List.of(first));
+        when(stockOnHandRepository.findForUpdateByProductAndLocation("prod-2", "loc-store-1")).thenReturn(java.util.List.of(second));
+        assertThrows(IllegalArgumentException.class, () -> stockMovementService.deductBatch(java.util.List.of(batchRequest("prod-1", 3), batchRequest("prod-2", 2)), false));
+        verify(stockMovementRepository, never()).save(any()); verify(stockOnHandRepository, never()).save(any());
+        assertEquals(5, first.getQty()); assertEquals(1, second.getQty());
+    }
+
+    @Test void batchDeductionSavesAllProductsAndRetryDoesNotDeductAgain() {
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(ambientProduct));
+        when(productRepository.findById("prod-2")).thenReturn(Optional.of(frozenProduct));
+        when(locationCodeRepository.findById("loc-store-1")).thenReturn(Optional.of(storeLoc));
+        var first = new StockOnHand("s1", ambientProduct, storeLoc, null, null, 5);
+        var second = new StockOnHand("s2", frozenProduct, storeLoc, null, null, 7);
+        when(stockOnHandRepository.findForUpdateByProductAndLocation("prod-1", "loc-store-1")).thenReturn(java.util.List.of(first));
+        when(stockOnHandRepository.findForUpdateByProductAndLocation("prod-2", "loc-store-1")).thenReturn(java.util.List.of(second));
+        when(stockMovementRepository.save(any(StockMovement.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var request = java.util.List.of(batchRequest("prod-1", 3), batchRequest("prod-2", 2));
+        var result = stockMovementService.deductBatch(request, false);
+        assertEquals(2, result.size()); assertEquals(2, first.getQty()); assertEquals(5, second.getQty());
+        assertTrue(result.stream().allMatch(row -> "ISSUE".equals(row.getType()) && "DED-BATCH-TEST".equals(row.getRefDoc())));
+        when(stockMovementRepository.findByRefDoc("DED-BATCH-TEST")).thenReturn(result);
+        assertEquals(result, stockMovementService.deductBatch(request, false));
+        verify(stockMovementRepository, times(2)).save(any()); assertEquals(2, first.getQty()); assertEquals(5, second.getQty());
+    }
 }

@@ -1,0 +1,232 @@
+TEST ONLY: simulated successful responses; no application records changed.
+HANDLER PASS	AdminIssueDocumentController#createIssueDocument	POST	alert prepared; failed/read quiet
+HANDLER PASS	AdminIssueDocumentController#deleteIssueDocument	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	AdminReceiveDocumentController#deleteReceiveDocument	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	AdminReceiveDocumentController#createReceiveDocument	POST	alert prepared; failed/read quiet
+HANDLER PASS	AuditPostController#createAuditPost	POST	alert prepared; failed/read quiet
+HANDLER PASS	AuditPostController#deleteAuditPost	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	AuditPostController#updateAuditPost	PUT	alert prepared; failed/read quiet
+HANDLER PASS	AuthController#login	POST	alert prepared; failed/read quiet
+HANDLER PASS	AuthController#activity	POST	quiet by design; failed/read quiet
+HANDLER PASS	AuthController#changePassword	POST	alert prepared; failed/read quiet
+HANDLER PASS	AuthController#logout	POST	alert prepared; failed/read quiet
+HANDLER PASS	BrandController#createBrand	POST	alert prepared; failed/read quiet
+HANDLER PASS	BrandController#updateBrand	PUT	alert prepared; failed/read quiet
+HANDLER PASS	BrandController#deleteBrand	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	CategoryController#bulkUpsert	POST	alert prepared; failed/read quiet
+HANDLER PASS	CategoryController#updateCategory	PUT	alert prepared; failed/read quiet
+HANDLER PASS	CategoryController#createCategory	POST	alert prepared; failed/read quiet
+HANDLER PASS	CategoryController#deleteCategory	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	CycleCountController#recordCounts	POST	alert prepared; failed/read quiet
+HANDLER PASS	CycleCountController#startCounting	POST	alert prepared; failed/read quiet
+HANDLER PASS	CycleCountController#createSession	POST	alert prepared; failed/read quiet
+HANDLER PASS	CycleCountController#submitForReview	POST	alert prepared; failed/read quiet
+HANDLER PASS	CycleCountController#deleteSession	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	CycleCountController#approveSession	POST	alert prepared; failed/read quiet
+HANDLER PASS	FixtureController#createFixture	POST	alert prepared; failed/read quiet
+HANDLER PASS	FixtureController#updateFixture	PUT	alert prepared; failed/read quiet
+HANDLER PASS	FixtureController#deleteFixture	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	FixtureController#generateLocations	POST	alert prepared; failed/read quiet
+HANDLER PASS	IntegratedIssueController#createIssueRequest	POST	alert prepared; failed/read quiet
+HANDLER PASS	IntegratedIssueController#issueProducts	POST	alert prepared; failed/read quiet
+HANDLER PASS	IntegratedReceivingController#createReceivingDocument	POST	alert prepared; failed/read quiet
+HANDLER PASS	IntegratedReceivingController#updateReceivingDocument	PUT	alert prepared; failed/read quiet
+HANDLER PASS	IntegratedReceivingController#postReceivingDocument	POST	alert prepared; failed/read quiet
+HANDLER PASS	IntegratedTransferController#receiveTransfer	POST	alert prepared; failed/read quiet
+HANDLER PASS	IntegratedTransferController#shipTransfer	POST	alert prepared; failed/read quiet
+HANDLER PASS	IntegratedTransferController#createTransferOrder	POST	alert prepared; failed/read quiet
+HANDLER PASS	LocationAliasController#addAlias	POST	alert prepared; failed/read quiet
+HANDLER PASS	LocationCodeController#deleteLocation	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	LocationCodeController#createStockRoomLocation	POST	alert prepared; failed/read quiet
+HANDLER PASS	LocationCodeController#createLocation	POST	alert prepared; failed/read quiet
+HANDLER PASS	LocationCodeController#updateLocation	PUT	alert prepared; failed/read quiet
+HANDLER PASS	LocationCodeController#createMainStoreLocation	POST	alert prepared; failed/read quiet
+HANDLER PASS	LocationImportController#dryRun	POST	quiet by design; failed/read quiet
+HANDLER PASS	LocationImportController#confirmImport	POST	alert prepared; failed/read quiet
+HANDLER PASS	MainStoreLocationController#createMainStoreLocation	POST	alert prepared; failed/read quiet
+HANDLER PASS	MainStoreLocationController#updateMainStoreLocation	PUT	alert prepared; failed/read quiet
+HANDLER PASS	MainStoreLocationController#deleteMainStoreLocation	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#reset	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#seed	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#generate	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#saveProduct	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#deleteProduct	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#deleteTable	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#deleteFloor	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#deleteBlock	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#updateBlock	PUT	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#renameTable	PUT	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#renameFloor	PUT	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#createMapping	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#deleteMapping	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#importState	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#setBlockProduct	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#addFloor	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#addBlock	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#deleteZone	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#addTable	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#addZone	POST	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#renameZone	PUT	alert prepared; failed/read quiet
+HANDLER PASS	MappingController#updateProduct	PUT	alert prepared; failed/read quiet
+HANDLER PASS	PlanogramController#createAssignment	POST	alert prepared; failed/read quiet
+HANDLER PASS	PlanogramController#updateAssignment	PUT	alert prepared; failed/read quiet
+HANDLER PASS	PlanogramController#deleteAssignment	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	ProductController#deleteProduct	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	ProductController#createProduct	POST	alert prepared; failed/read quiet
+HANDLER PASS	ProductController#updateProduct	PUT	alert prepared; failed/read quiet
+HANDLER PASS	ProductController#deleteProducts	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	ProductGroupController#createProductGroup	POST	alert prepared; failed/read quiet
+HANDLER PASS	ProductGroupController#updateProductGroup	PUT	alert prepared; failed/read quiet
+HANDLER PASS	ProductGroupController#deleteProductGroup	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	ProductStockImportController#importStock	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReceivingController#confirmPutAway	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReceivingController#receiveIntoStaging	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReceivingController#receiveBatch	POST	alert prepared; failed/read quiet
+HANDLER PASS	RefillController#deleteRefill	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	RefillController#updateVerification	PUT	alert prepared; failed/read quiet
+HANDLER PASS	RefillController#createRefill	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReplenishmentController#completeTask	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReplenishmentController#assignTask	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReplenishmentController#startTask	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReplenishmentController#scanSource	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReplenishmentController#scanShelf	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReplenishmentController#createTask	POST	alert prepared; failed/read quiet
+HANDLER PASS	ReplenishmentController#cancelTask	POST	alert prepared; failed/read quiet
+HANDLER PASS	RoleActivityController#report	POST	quiet by design; failed/read quiet
+HANDLER PASS	SaleIntegrationController#processSale	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockController#transfer	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockController#adjust	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockController#transferBatch	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockController#deductBatch	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockController#receive	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockController#putAway	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockController#deduct	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockController#damage	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockRoomLocationController#createStockRoomLocation	POST	alert prepared; failed/read quiet
+HANDLER PASS	StockRoomLocationController#deleteStockRoomLocation	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	StockRoomLocationController#updateStockRoomLocation	PUT	alert prepared; failed/read quiet
+HANDLER PASS	UnitOfMeasureController#updateUnit	PUT	alert prepared; failed/read quiet
+HANDLER PASS	UnitOfMeasureController#createUnit	POST	alert prepared; failed/read quiet
+HANDLER PASS	UnitOfMeasureController#deleteUnit	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	UserController#createUser	POST	alert prepared; failed/read quiet
+HANDLER PASS	UserController#updateUser	PUT	alert prepared; failed/read quiet
+HANDLER PASS	UserController#resetPassword	POST	alert prepared; failed/read quiet
+HANDLER PASS	UserController#deleteUser	DELETE	alert prepared; failed/read quiet
+HANDLER PASS	WarehouseLocationController#update	PUT	alert prepared; failed/read quiet
+HANDLER PASS	WarehouseLocationController#create	POST	alert prepared; failed/read quiet
+HANDLER PASS	WarehouseLocationController#delete	DELETE	alert prepared; failed/read quiet
+HANDLERS CHECKED	116
+DISTINCT LIVE ACTIONS	109
+LIVE PASS	Adjust stock
+LIVE PASS	Approve Session
+LIVE PASS	Assign Task
+LIVE PASS	Bulk Upsert
+LIVE PASS	Cancel Task
+LIVE PASS	Change Password
+LIVE PASS	Complete refill
+LIVE PASS	Connect locations
+LIVE PASS	Create alias
+LIVE PASS	Create assignment
+LIVE PASS	Create audit post
+LIVE PASS	Create audit post (REFILL)
+LIVE PASS	Create block
+LIVE PASS	Create brand
+LIVE PASS	Create category
+LIVE PASS	Create fixture
+LIVE PASS	Create floor
+LIVE PASS	Create issue document
+LIVE PASS	Create issue request
+LIVE PASS	Create location
+LIVE PASS	Create main store location
+LIVE PASS	Create mapping
+LIVE PASS	Create product
+LIVE PASS	Create product group
+LIVE PASS	Create receive document
+LIVE PASS	Create receiving document
+LIVE PASS	Create role
+LIVE PASS	Create session
+LIVE PASS	Create stock room location
+LIVE PASS	Create table
+LIVE PASS	Create task
+LIVE PASS	Create transfer order
+LIVE PASS	Create unit
+LIVE PASS	Create user
+LIVE PASS	Create warehouse location
+LIVE PASS	Create zone
+LIVE PASS	Deduct stock from location
+LIVE PASS	Delete assignment
+LIVE PASS	Delete audit post
+LIVE PASS	Delete block
+LIVE PASS	Delete brand
+LIVE PASS	Delete category
+LIVE PASS	Delete fixture
+LIVE PASS	Delete floor
+LIVE PASS	Delete issue document
+LIVE PASS	Delete location
+LIVE PASS	Delete main store location
+LIVE PASS	Delete mapping
+LIVE PASS	Delete product
+LIVE PASS	Delete product group
+LIVE PASS	Delete products
+LIVE PASS	Delete receive document
+LIVE PASS	Delete refill
+LIVE PASS	Delete role
+LIVE PASS	Delete session
+LIVE PASS	Delete stock room location
+LIVE PASS	Delete table
+LIVE PASS	Delete unit
+LIVE PASS	Delete user
+LIVE PASS	Delete warehouse location
+LIVE PASS	Delete zone
+LIVE PASS	Disconnect locations
+LIVE PASS	Generate
+LIVE PASS	Generate Locations
+LIVE PASS	Issue Products
+LIVE PASS	Login
+LIVE PASS	Logout
+LIVE PASS	Post Receiving Document
+LIVE PASS	Process Sale
+LIVE PASS	Put away stock
+LIVE PASS	Receive Batch
+LIVE PASS	Receive Into Staging
+LIVE PASS	Receive stock
+LIVE PASS	Receive transfer
+LIVE PASS	Record Counts
+LIVE PASS	Record damaged stock
+LIVE PASS	Refill product
+LIVE PASS	Reset
+LIVE PASS	Reset Password
+LIVE PASS	Scan Shelf
+LIVE PASS	Scan Source
+LIVE PASS	Seed
+LIVE PASS	Set Block Product
+LIVE PASS	Ship transfer
+LIVE PASS	Start Counting
+LIVE PASS	Start Task
+LIVE PASS	Submit For Review
+LIVE PASS	Transfer products
+LIVE PASS	Update assignment
+LIVE PASS	Update audit post
+LIVE PASS	Update block
+LIVE PASS	Update brand
+LIVE PASS	Update category
+LIVE PASS	Update fixture
+LIVE PASS	Update location
+LIVE PASS	Update location connections
+LIVE PASS	Update main store location
+LIVE PASS	Update mapping
+LIVE PASS	Update product
+LIVE PASS	Update product group
+LIVE PASS	Update receiving document
+LIVE PASS	Update role permissions
+LIVE PASS	Update stock room location
+LIVE PASS	Update unit
+LIVE PASS	Update user
+LIVE PASS	Update verification
+LIVE PASS	Update warehouse location
+LIVE PASS	Upload / import locations
+LIVE PASS	Upload product stock
+LIVE PASS	Bulk deletion text
+LIVE PASS	Bulk deletion document
+LIVE PASS	Long batch message (two parts)
+RESULT	PASS

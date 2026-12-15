@@ -110,8 +110,10 @@ public class LocationCodeController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteLocation(@PathVariable String id) {
         try {
-            mappingService.deleteLocationCode(id);
-            return ResponseEntity.ok(ApiResponse.ok("Location code deleted", null));
+            String result = mappingService.deleteLocationCode(id);
+            return ResponseEntity.ok(ApiResponse.ok(result, null));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            return ResponseEntity.status(409).body(ApiResponse.error("This location is referenced by stock or transaction history. Move any stock first, then mark the location inactive to preserve its history."));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Failed to delete location code: " + e.getMessage()));
         }

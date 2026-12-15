@@ -55,8 +55,8 @@ public class WarehouseLocationController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable String id) {
         try {
-            service.deleteLocationCode(id, "WAREHOUSE");
-            return ResponseEntity.ok(ApiResponse.ok("Warehouse location deleted", null));
+            String result = service.deleteLocationCode(id, "WAREHOUSE");
+            return ResponseEntity.ok(ApiResponse.ok(result, null));
         } catch (Exception ex) { return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage())); }
     }
 }

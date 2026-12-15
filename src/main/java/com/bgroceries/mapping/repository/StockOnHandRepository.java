@@ -21,6 +21,10 @@ public interface StockOnHandRepository extends JpaRepository<StockOnHand, String
 
     List<StockOnHand> findByLocationId(String locationId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM StockOnHand s WHERE s.location.id = :locationId ORDER BY s.id")
+    List<StockOnHand> findForUpdateByLocationId(@Param("locationId") String locationId);
+
     @Query("SELECT s FROM StockOnHand s WHERE s.location.id IN :locationIds AND s.qty > 0")
     List<StockOnHand> findActiveByLocationIds(@Param("locationIds") Collection<String> locationIds);
 

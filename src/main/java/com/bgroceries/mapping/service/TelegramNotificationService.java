@@ -1,6 +1,8 @@
 package com.bgroceries.mapping.service;
 
 import com.bgroceries.mapping.config.TelegramProperties;
+import com.bgroceries.mapping.dto.ProductDeletionResult;
+import java.nio.charset.StandardCharsets;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,6 +68,22 @@ public class TelegramNotificationService {
         }
     }
 
+    static java.util.List<String> activityParts(String message, int firstLimit) {
+        var parts = new java.util.ArrayList<String>();
+        int start = 0;
+        while (start < message.length()) {
+            int end = Math.min(message.length(), start + (parts.isEmpty() ? firstLimit : 4000));
+            if (end < message.length()) {
+                int newline = message.lastIndexOf('\n', end - 1);
+                if (newline > start) end = newline + 1;
+                else if (Character.isHighSurrogate(message.charAt(end - 1))) end--;
+            }
+            parts.add(message.substring(start, end));
+            start = end;
+        }
+        return parts;
+    }
+
     public void activity(String name, String action, String location, String details, String photo) {
         if (!properties.configured() || !properties.activityEnabled()) return;
         String time = ZonedDateTime.now(properties.timezone())
@@ -83,14 +101,19 @@ public class TelegramNotificationService {
                         .replace("Changed = ", "✏️ Changed = ").replace("Status = ", "📊 Status = ")
                         .replace("Storage area = ", "🏬 Storage area = "));
         int messageLimit = photo == null || photo.isBlank() ? 4000 : 1000;
-        if (message.length() > messageLimit) message = message.substring(0, messageLimit - 3) + "...";
-        final String caption = message;
+        final java.util.List<String> parts = activityParts(message, messageLimit);
         final String picture = photo != null && photo.length() <= 2_800_000 ? photo : "";
         try {
             worker.execute(() -> {
                 try {
-                    boolean delivered = !picture.isBlank() && sendPhoto(caption, picture);
-                    if (!delivered) delivered = sendText(caption);
+                    boolean delivered = true;
+                    for (int index = 0; index < parts.size(); index++) {
+                        if (index > 0) pause.sleep(properties.chatId().startsWith("-") || properties.chatId().startsWith("@") ? 3100 : 1100);
+                        String caption = parts.get(index);
+                        boolean partDelivered = index == 0 && !picture.isBlank() && sendPhoto(caption, picture);
+                        if (!partDelivered) partDelivered = sendText(caption);
+                        delivered &= partDelivered;
+                    }
                     if (delivered) log.info("Telegram activity accepted: {}", field(action));
                 } catch (Exception error) {
                     log.warn("Telegram activity delivery failed ({})", error.getClass().getSimpleName());
@@ -103,6 +126,43 @@ public class TelegramNotificationService {
             log.warn("Telegram activity dropped because the queue is full or shutting down.");
         }
     }
+
+    public void productDeletionSummary(String name, ProductDeletionResult result) {
+        if (!properties.configured() || !properties.activityEnabled()) return;
+        String time = ZonedDateTime.now(properties.timezone()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        String heading = "🗑️ Bulk product deletion\nUser = " + field(name) + "\nDate & Time = " + time
+                + "\nDeleted product records = " + result.deleted().size() + "\nFailed = " + result.failed().size();
+        StringBuilder report = new StringBuilder(heading);
+        for (var item : result.deleted()) report.append("\n✓ ").append(reportField(item.name())).append(" [")
+                .append(reportField(item.sku())).append("] — 1 product record");
+        for (var item : result.failed()) report.append("\n✗ Not deleted: ").append(reportField(item.name())).append(" [")
+                .append(reportField(item.sku())).append("]");
+        String text = report.toString();
+        try {
+            worker.execute(() -> {
+                try {
+                    if (text.length() <= 4000) sendText(text);
+                    else {
+                        var parts = new LinkedMultiValueMap<String, Object>();
+                        parts.add("chat_id", properties.chatId());
+                        parts.add("caption", heading + "\nFull product list attached.");
+                        parts.add("document", new ByteArrayResource(text.getBytes(StandardCharsets.UTF_8)) {
+                            @Override public String getFilename() { return "product-deletion-summary.txt"; }
+                        });
+                        var headers = new HttpHeaders();
+                        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+                        postToTelegram("sendDocument", new HttpEntity<>(parts, headers));
+                    }
+                } catch (Exception error) { log.warn("Telegram deletion summary failed ({})", error.getClass().getSimpleName()); }
+                finally {
+                    try { pause.sleep(properties.chatId().startsWith("-") || properties.chatId().startsWith("@") ? 3100 : 1100); }
+                    catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+                }
+            });
+        } catch (RejectedExecutionException error) { log.warn("Telegram deletion summary queue is unavailable."); }
+    }
+
+    private static String reportField(String value) { return value == null ? "" : value.replaceAll("[\\p{Cntrl}]", " "); }
 
     private static String field(String value) {
         if (value == null || value.isBlank()) return "Unknown";

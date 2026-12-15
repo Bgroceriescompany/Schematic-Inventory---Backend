@@ -74,6 +74,7 @@ public class ReceivingService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@stockDocumentAccess.canReceive(#p0)")
     public ReceivingDocument postReceivingDocument(String id, String postedBy) {
         ReceivingDocument grn = receivingDocumentRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Receiving document not found: " + id));
